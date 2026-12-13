@@ -8,7 +8,7 @@ Fonderie's CI knows a product only through this contract, whatever its stack:
 | --- | --- |
 | `mise.toml` | Declares the product's tools and their versions |
 | Native toolchain files | Allowed when the ecosystem has one (for example `rust-toolchain.toml`) |
-| `justfile` | Exposes a `ci` recipe that runs every check |
+| `justfile` | Exposes a `ci` recipe that runs every check. It is self-contained: on a fresh clone where only `mise install` has run, it installs the product's dependencies itself, from the lockfile without updating it (for example `pnpm install --frozen-lockfile`, `npm ci`, `cargo build --locked`) |
 | `.github/workflows/fonderie.yml` | Calls `vkrebs/fonderie/.github/workflows/product-ci.yml@<version>` |
 
 The reusable workflow installs mise, runs `mise install`, then `mise exec -- just ci`, and scans the Git history with gitleaks.

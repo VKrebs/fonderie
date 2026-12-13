@@ -5,6 +5,8 @@ set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 export DO_NOT_TRACK := "1"
 
 # Every check of the product. Add the format, lint and test commands of your stack here.
+# Self-contained: CI only runs `mise install` before this recipe, so install dependencies here,
+# from the lockfile without updating it (for example `pnpm install --frozen-lockfile`).
 ci:
     @echo "No checks yet: add this product's checks to the ci recipe once its stack is chosen."
 

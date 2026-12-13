@@ -26,7 +26,7 @@ The human approves the tests, then the code has to satisfy them. This skill keep
 2. Never change an approved test to make it pass. If a test looks wrong, or the specification turns out to be incomplete, stop and ask: the fix may belong in the specification.
 3. Name and justify every new dependency. OSI-approved licenses only.
 4. Run `just ci` until it is green.
-5. Update the documentation that the change makes wrong, and tick the tasks in the OpenSpec change.
+5. Update the documentation that the change makes wrong, set the ADRs this change proposed to `accepted`, and tick the tasks in the OpenSpec change.
 
 ## 3. Hand over
 
