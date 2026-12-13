@@ -25,7 +25,7 @@ The human approves the tests, then the code has to satisfy them. This skill keep
 
 1. Implement the smallest change that makes one test pass, run the tests, then move to the next. Keep the steps small, and follow the "Code" section of `CONTRIBUTING.md` and the product's own conventions.
 2. Never change an approved test to make it pass. If a test looks wrong, or the specification turns out to be incomplete, stop and ask: the fix may belong in the specification. A test change the user approves goes in its own `test:` commit, like the first ones.
-3. Name and justify every new dependency. OSI-approved licenses only.
+3. Name and justify every new dependency, and check the licenses of the transitive ones too: OSI-approved for code (no BSL or SSPL), CC0 or CC-BY-4.0 also allowed for data-only packages.
 4. Run `just ci` until it is green.
 5. Update the documentation that the change makes wrong, set the ADRs this change proposed to `accepted`, and tick the tasks in the OpenSpec change. Tick a task only once its verification has passed: a task verified by CI on GitHub is ticked after CI is green, in a follow-up commit.
 

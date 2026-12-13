@@ -32,11 +32,6 @@ const CLAUDE_CODE = [
   ['claude/agents/security-reviewer.md', '.claude/agents/security-reviewer.md'],
   ['claude/agents/quality-reviewer.md', '.claude/agents/quality-reviewer.md'],
 ];
-// A managed block inside a file the product owns: [block asset, file, head asset used on creation].
-const BLOCKS = [
-  ['AGENTS.block.md', 'AGENTS.md', 'AGENTS.head.md'],
-  ['CONTRIBUTING.block.md', 'CONTRIBUTING.md', 'CONTRIBUTING.head.md'],
-];
 // Created only when missing: the product owns them afterwards.
 const STARTERS = [
   ['README.md', 'README.md'],
@@ -52,6 +47,20 @@ const STARTERS = [
 // The product's first ADR is only offered to a repository that has no ADR yet, so numbers never clash.
 const INHERIT_ADR = 'docs/adr/0001-inherit-fonderie-decisions.md';
 const PRODUCT_SECTION = '\n## Product-specific rules\n\n_Add the rules of this product here, outside the Fonderie block._\n';
+
+// A managed block inside a file the product owns. The head asset creates the file when it is missing;
+// an existing file keeps everything outside the block.
+const MARKDOWN = { begin: BEGIN, end: END };
+const HASH = { begin: '# fonderie:begin (managed by Fonderie, do not edit inside this block)', end: '# fonderie:end' };
+const BLOCKS = [
+  { block: 'AGENTS.block.md', file: 'AGENTS.md', head: 'AGENTS.head.md', markers: MARKDOWN, place: 'after-title', tail: PRODUCT_SECTION },
+  { block: 'CONTRIBUTING.block.md', file: 'CONTRIBUTING.md', head: 'CONTRIBUTING.head.md', markers: MARKDOWN, place: 'after-title', tail: PRODUCT_SECTION },
+  // Fonderie's recipes. Fonderie itself takes its skills from skills/, so it has no update recipe.
+  { block: 'justfile.block', file: 'justfile', head: 'justfile', markers: HASH, place: 'end', tail: '', skip: () => config.fonderieItself },
+];
+// Before the justfile block existed, the starter justfile held an update-fonderie recipe of its own.
+const LEGACY_UPDATE_RECIPE = /^(?:# Update Fonderie's and OpenSpec's skills[^\n]*\n)?update-fonderie:[ \t]*\n((?:[ \t]+[^\n]*(?:\n|$))*)/m;
+const LEGACY_UPDATE_LINE = /^\s*(?:npx (?:--yes )?skills@\S+ update|npx (?:--yes )?@fission-ai\/openspec@\S+ update|@echo "Now ask your agent to run the adopt-fonderie skill[^"]*")\s*$/;
 
 function fail(message) {
   console.error(`fonderie: ${message}`);
@@ -81,6 +90,8 @@ const config = {
   agents: args.agents ? args.agents.split(',').map((a) => a.trim()).filter(Boolean) : saved.agents ?? ['claude-code'],
   fonderieRef: args['fonderie-ref'] ?? saved.fonderieRef ?? 'main',
   rulesets: args.rulesets === undefined ? saved.rulesets ?? true : args.rulesets === 'true',
+  // Only in Fonderie's own repository, set by hand: Fonderie adopts itself without an update recipe.
+  ...(saved.fonderieItself === true ? { fonderieItself: true } : {}),
 };
 if (args.rulesets !== undefined && !['true', 'false'].includes(args.rulesets)) fail('--rulesets must be true or false.');
 if (!config.name) fail('--name is required on the first run.');
@@ -111,14 +122,27 @@ function write(file, content, status) {
   writeFileSync(path, content);
 }
 
-const managedBlock = (block) => `${BEGIN}\n\n${block.trim()}\n\n${END}`;
+const managedBlock = (block, markers) => `${markers.begin}\n\n${block.trim()}\n\n${markers.end}`;
 
-function withBlock(existing, block) {
-  const managed = managedBlock(block);
-  const start = existing.indexOf(BEGIN);
-  const end = existing.indexOf(END);
-  if (start !== -1 && end > start) return existing.slice(0, start) + managed + existing.slice(end + END.length);
-  if (start !== -1 || end !== -1) fail('a Fonderie block marker is missing or out of order; fix it by hand.');
+function withBlock(existing, block, spec) {
+  const { begin, end } = spec.markers;
+  const managed = managedBlock(block, spec.markers);
+  const start = existing.indexOf(begin);
+  const stop = existing.indexOf(end);
+  if (start !== -1 && stop > start) return existing.slice(0, start) + managed + existing.slice(stop + end.length);
+  if (start !== -1 || stop !== -1) fail(`a Fonderie block marker in ${spec.file} is missing or out of order; fix it by hand.`);
+  if (spec.place === 'end') {
+    let rest = existing;
+    const legacy = rest.match(LEGACY_UPDATE_RECIPE);
+    if (legacy) {
+      const lines = legacy[1].split('\n').filter((line) => line.trim() !== '');
+      if (!lines.every((line) => LEGACY_UPDATE_LINE.test(line))) {
+        fail(`${spec.file} has its own update-fonderie recipe, which the Fonderie block now provides; rename or remove it.`);
+      }
+      rest = rest.replace(legacy[0], '');
+    }
+    return `${rest.replace(/\n+$/, '')}\n\n${managed}\n`;
+  }
   // No block yet: insert it after the first title, or at the top. The rest of the file is left as is.
   const lines = existing.split('\n');
   const title = lines.findIndex((line) => line.startsWith('# '));
@@ -133,12 +157,13 @@ for (const [from, to] of MANAGED) write(to, asset(from), 'updated');
 if (config.rulesets) for (const [from, to] of RULESETS) write(to, asset(from), 'updated');
 if (config.agents.includes('claude-code')) for (const [from, to] of CLAUDE_CODE) write(to, asset(from), 'updated');
 
-for (const [blockAsset, file, headAsset] of BLOCKS) {
-  const path = join(target, file);
+for (const spec of BLOCKS) {
+  if (spec.skip?.()) continue;
+  const path = join(target, spec.file);
   const content = existsSync(path)
-    ? withBlock(readFileSync(path, 'utf8'), asset(blockAsset))
-    : `${asset(headAsset)}\n${managedBlock(asset(blockAsset))}\n${PRODUCT_SECTION}`;
-  write(file, content, 'block updated');
+    ? withBlock(readFileSync(path, 'utf8'), asset(spec.block), spec)
+    : `${asset(spec.head).replace(/\n+$/, '')}\n\n${managedBlock(asset(spec.block), spec.markers)}\n${spec.tail}`;
+  write(spec.file, content, 'block updated');
 }
 
 const starters = config.agents.includes('claude-code') ? [...STARTERS, ['CLAUDE.md', 'CLAUDE.md']] : STARTERS;

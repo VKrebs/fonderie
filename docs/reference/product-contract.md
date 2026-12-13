@@ -11,7 +11,16 @@ Fonderie's CI knows a product only through this contract, whatever its stack:
 | `justfile` | Exposes a `ci` recipe that runs every check. It is self-contained: on a fresh clone where only `mise install` has run, it installs the product's dependencies itself, from the lockfile without updating it (for example `pnpm install --frozen-lockfile`, `npm ci`, `cargo build --locked`) |
 | `.github/workflows/fonderie.yml` | Calls `vkrebs/fonderie/.github/workflows/product-ci.yml@<version>` |
 
-The reusable workflow installs mise, runs `mise install`, then `mise exec -- just ci`, and scans the Git history with gitleaks.
+The reusable workflow installs mise, runs `mise install`, then `mise exec -- just ci`, and scans the Git history with gitleaks. It gives `just ci`:
+
+| What | Use |
+| --- | --- |
+| The full Git history | Compare the branch with its base, for tools that only check what changed |
+| `FONDERIE_BASE_REF` | The branch to compare with: `origin/<target>` on a pull request, `origin/<default branch>` on a push |
+| `.cache/` | Kept between runs, per branch, starting from the default branch's on a new branch: incremental state, such as Stryker's |
+| `reports/` | Published with the run as the `reports` artifact (14 days), even when `just ci` fails: mutation or coverage reports for reviewers |
+
+Both folders belong in `.gitignore` (the starter `.gitignore` has them).
 
 ## Settings: `.fonderie.json`
 
@@ -22,13 +31,14 @@ The reusable workflow installs mise, runs `mise install`, then `mise exec -- jus
 | `visibility` | Intended repository visibility on GitHub: `public` or `private`. Used when `adopt-fonderie` creates the repository on GitHub | `public` |
 | `agents` | Agents the skills are installed for: `claude-code`, `codex`, `cursor`, `github-copilot`, `opencode` | `claude-code` |
 | `fonderieRef` | Fonderie version whose workflow the product calls | `main` (until v1) |
+| `fonderieItself` | Set by hand in Fonderie's own repository only: Fonderie adopts itself without the `update-fonderie` recipe | absent |
 | `rulesets` | Install Fonderie's ruleset for the default branch (`.github/rulesets/fonderie-main.json`). Rulesets on private repositories need a paid GitHub plan | `true` |
 
 ## Installed files (ADR-0002)
 
 The files `adopt-fonderie` writes, and what happens to each on later runs, are listed in the skill itself: [`skills/adopt-fonderie/SKILL.md`](../../skills/adopt-fonderie/SKILL.md#what-the-script-manages). The skill is the source of truth because it travels with the script into every product.
 
-The starter `justfile` has a `ci` recipe with no checks yet and an `update-fonderie` recipe. The starter `mise.toml` declares just and Node.
+The starter `justfile` has a `ci` recipe with no checks yet; the `update-fonderie` recipe is in Fonderie's managed block at its end. The starter `mise.toml` declares just and Node.
 
 ## The sync script
 

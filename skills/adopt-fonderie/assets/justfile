@@ -9,9 +9,3 @@ export DO_NOT_TRACK := "1"
 # from the lockfile without updating it (for example `pnpm install --frozen-lockfile`).
 ci:
     @echo "No checks yet: add this product's checks to the ci recipe once its stack is chosen."
-
-# Update Fonderie's and OpenSpec's skills, then ask your agent to run the adopt-fonderie skill.
-update-fonderie:
-    npx --yes skills@1 update
-    npx --yes @fission-ai/openspec@2 update
-    @echo "Now ask your agent to run the adopt-fonderie skill to refresh Fonderie's managed files."

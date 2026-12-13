@@ -41,10 +41,11 @@ Formatting and everything else a tool can check is enforced by the stack's forma
 
 - Every scenario is covered by an automated test that runs in `just ci`.
 - Integration tests use real dependencies (for example a database started by Testcontainers), not mocks.
-- Once the product has code, `just ci` also runs mutation testing with a minimum score, so a test suite that would miss a broken behaviour fails the CI.
+- Once the product has code, `just ci` also runs mutation testing with a minimum score, so a test suite that would miss a broken behaviour fails the CI. Where the tool supports it, it mutates only what changed since `FONDERIE_BASE_REF`, or keeps its incremental state in `.cache/`; it writes its report to `reports/`, which CI publishes with the run.
+- A surviving mutant is fixed with a test of behaviour the specification already requires. A mutant that changes nothing anyone relies on (an equivalent mutant, log or diagnostic text) is excluded where it occurs, with a comment giving the reason. Never add a requirement or rewrite code only to kill a mutant.
 - When the product stores data, schema migrations stay compatible with the previous version of the code (expand/contract): add, migrate, then remove in a later release. Never drop or rename something in use directly, and never roll back by reverting a migration.
 
 ## Dependencies and secrets
 
-- New dependencies are named and justified in the pull request. OSI-approved licenses only, no BSL or SSPL.
+- New dependencies are named and justified in the pull request, direct and transitive. Code is under OSI-approved licenses only, no BSL or SSPL; a package that only ships data (for example browser-support tables) may also be under CC0 or CC-BY-4.0.
 - Secrets never enter the repository, not even in tests. gitleaks fails the CI.
