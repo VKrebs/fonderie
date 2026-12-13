@@ -27,11 +27,14 @@ Features are specified against a shared understanding of the product. This skill
 2. **Users and roles**: who uses the product and what each role may do.
 3. **Outcomes**: what changes for users when the product works, and how we would notice.
 4. **Scope**: what is in, and what is explicitly out (non-goals).
-5. **Constraints**: privacy, data ownership, platforms, budget, regulations, integrations.
+5. **Constraints**: privacy, data ownership, platforms, budget, regulations, integrations. Record constraints, not solutions: no language, framework, service or hosting here. Choosing them is a decision for the change that needs it, recorded with the `write-adr` skill.
 6. **Domain language**: every noun and verb the user relies on. Agree on one term per concept and record it in the glossary.
 
 ## Finishing
 
 1. Write both files, using the glossary terms everywhere in the vision.
-2. Propose the first changes, smallest first. If the product has no stack yet, the first change sets one up and records the choice with the `write-adr` skill.
+2. Propose the first changes, smallest first. The first one puts the quality gates in place before any other feature:
+    - **Empty product (no code yet)**: a walking skeleton, the thinnest real feature that goes through every layer the product will have (for example screen, logic and storage), with unit and end-to-end tests, mutation testing, a formatter and a linter, all run by `just ci`. Propose the stack for each layer with its main alternative, and record the choice with the `write-adr` skill. Deployment joins the skeleton once Fonderie supports it.
+    - **Existing product**: read what the `ci` recipe of the `justfile` runs. If the formatter check, the linter, the existing tests or mutation testing are missing, the first change is a quality baseline that adds them to `just ci`, with the tools the product's ecosystem already uses, and fixes or explicitly baselines what they report. If there are no tests, it starts with a few that pin the current behaviour of the most used paths. Features come after.
+    - **Mutation testing**, in both cases: a mutation testing tool for the stack (for example Stryker for JavaScript and TypeScript, cargo-mutants for Rust, mutmut for Python, PIT for the JVM), run by `just ci` with a minimum score that fails the run below it. Prefer running it on the code the branch changes when the tool supports it, so it stays fast as the product grows. A layer or language added later brings its own quality gates in the change that adds it.
 3. Ask the user to review both files before any feature is specified. They become inputs to the `specify` skill.

@@ -36,7 +36,7 @@ The product can add its own rulesets as other files in `.github/rulesets/`: GitH
     ```
 
     On an update, run it with no arguments. Show the user its report: `created`, `updated`, `block updated`, `unchanged`, `kept`, `skipped`.
-4. **Contract.** If the report shows `contract` lines (no `mise.toml`, no `justfile`, no `ci` recipe), help the user add what is missing, without overwriting their files.
+4. **Contract.** If the report shows `contract` lines (no `mise.toml`, no `justfile`, no `ci` recipe), help the user add what is missing, without overwriting their files. Then read what the `ci` recipe runs: if the product has code but `just ci` does not run its formatter check, its linter, its tests and mutation testing, tell the user and recommend a quality baseline as the product's first change (see the `discover-product` skill).
 5. **OpenSpec.** If there is no `openspec/` folder, initialise it inside the repository, with telemetry off (environment variable `DO_NOT_TRACK=1`) and no prompts:
 
     ```sh

@@ -39,6 +39,7 @@ Formatting and everything else a tool can check is enforced by the stack's forma
 
 - Every scenario is covered by an automated test that runs in `just ci`.
 - Integration tests use real dependencies (for example a database started by Testcontainers), not mocks.
+- Once the product has code, `just ci` also runs mutation testing with a minimum score, so a test suite that would miss a broken behaviour fails the CI.
 - When the product stores data, schema migrations stay compatible with the previous version of the code (expand/contract): add, migrate, then remove in a later release. Never drop or rename something in use directly, and never roll back by reverting a migration.
 
 ## Dependencies and secrets

@@ -10,7 +10,7 @@ This tutorial is the phase 0 exit criterion: a small feature goes from an OpenSp
 
 ## 1. Specify the change
 
-Run the `specify` skill with a tiny but real feature, for example: "the API answers `GET /health` with `ok`". A new product has no stack yet, so this first change also sets one up: record that choice with the `write-adr` skill.
+Run the `specify` skill on the first change `discover-product` proposed. For a new product it is a walking skeleton: the thinnest real feature through every layer the product will have, for example "a member opens the app and sees whose turn it is for each chore", with seeded data. A new product has no stack yet, so this change also sets one up: the agent proposes it, layer by layer, with the tests, formatter and linter that `just ci` will run, and records the choice with the `write-adr` skill. For an existing product whose `just ci` lacks a formatter, a linter or its tests, the first change is a quality baseline instead.
 
 `specify` interviews you until every decision is made, then creates the OpenSpec change and runs `review-spec` on it. Read `openspec/changes/<id>/`: the proposal, the tasks and the Given / When / Then scenarios. Edit until the intent is exactly right.
 
@@ -20,7 +20,7 @@ Run the `implement-change` skill. It writes the tests for the scenarios, shows t
 
 ## 3. Let the agent implement
 
-After your approval, `implement-change` implements the change. For this first change it includes the stack setup: toolchains in `mise.toml`, and the stack's formatter, linter and tests in the `ci` recipe of the `justfile`. Write the product's own coding conventions, if any, in `CONTRIBUTING.md` after the Fonderie block. The agent runs `just ci` until it is green.
+After your approval, `implement-change` implements the change. For this first change it includes the stack setup: toolchains in `mise.toml`, and the stack's formatter, linter, unit tests, end-to-end tests and mutation testing in the `ci` recipe of the `justfile`. Write the product's own coding conventions, if any, in `CONTRIBUTING.md` after the Fonderie block. The agent runs `just ci` until it is green.
 
 ## 4. Review
 
