@@ -20,7 +20,7 @@ Run the `implement-change` skill. It writes the tests for the scenarios, shows t
 
 ## 3. Let the agent implement
 
-After your approval, `implement-change` implements the change. For this first change it includes the stack setup: toolchains in `mise.toml`, and the stack's formatter, linter, unit tests and end-to-end tests in the `ci` recipe of the `justfile`. Write the product's own coding conventions, if any, in `CONTRIBUTING.md` after the Fonderie block. The agent runs `just ci` until it is green.
+After your approval, `implement-change` implements the change. For this first change it includes the stack setup: toolchains in `mise.toml`, and the stack's formatter, linter, unit tests, end-to-end tests and mutation testing in the `ci` recipe of the `justfile`. Write the product's own coding conventions, if any, in `CONTRIBUTING.md` after the Fonderie block. The agent runs `just ci` until it is green.
 
 ## 4. Review
 
