@@ -29,6 +29,7 @@ A reviewer who saw the author's reasoning tends to repeat it. Each lens therefor
 
 - Every scenario of the change is covered by a test, and the code does nothing the specification does not ask for.
 - Tests would fail if the behaviour broke; integration tests use real dependencies.
+- The tests the user approved are unchanged since their `test:` commit (`git diff <that commit> HEAD -- <test files>`), except changes the user approved in a later `test:` commit.
 - Data migrations stay compatible with the previous version of the code (expand/contract).
 - The change respects the ADRs and adds no needless coupling.
 - The code follows the "Code" section of `CONTRIBUTING.md`, and the product's own conventions written after the Fonderie block.

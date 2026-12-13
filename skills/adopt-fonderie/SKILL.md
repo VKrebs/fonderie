@@ -21,7 +21,7 @@ The product can add its own rulesets as other files in `.github/rulesets/`: GitH
 
 ## Steps
 
-1. **Check the ground.** Make sure you are at the root of a Git repository. Note whether it has a GitHub remote (`git remote -v`) and whether the GitHub CLI is signed in (`gh auth status`): steps 6 and 7 need them, so tell the user now if they are missing.
+1. **Check the ground.** Make sure you are at the root of a Git repository. Check that mise is installed (`mise --version`): every Fonderie product needs it, locally as in CI. If it is missing, offer to install it the way https://mise.jdx.dev/getting-started.html recommends for the user's system, and do it only if they agree. Note whether it has a GitHub remote (`git remote -v`) and whether the GitHub CLI is signed in (`gh auth status`): steps 6 and 7 need them, so tell the user now if they are missing.
 2. **Settings.** If `.fonderie.json` exists, this is an update: skip to step 3. Otherwise ask the user, in one round, with a recommended answer for each. Take the recommendations from the repository when it answers them (`README.md`, package metadata, the folder the skills were installed in):
     - product name;
     - one sentence describing the product;

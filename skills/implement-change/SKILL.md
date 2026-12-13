@@ -19,14 +19,15 @@ The human approves the tests, then the code has to satisfy them. This skill keep
 2. Write at least one test per scenario, named after the scenario. Test through public interfaces, and use real dependencies for integration tests (for example Testcontainers), not mocks.
 3. Run the tests. Each one must fail, and fail for the right reason (missing behaviour, not a typo or a setup error).
 4. **Stop.** Show the user a table: scenario, test, and the failure message proving it fails for the right reason. Ask for approval. Write no production code before the user approves.
+5. Once approved, commit the tests on their own, before any production code (for example `test(turns): approved tests for add-turn-assignment`; an empty stub that only declares the interface may go with them). This commit is the record of what the user approved: reviewers compare the final tests with it.
 
 ## 2. Implement
 
 1. Implement the smallest change that makes one test pass, run the tests, then move to the next. Keep the steps small, and follow the "Code" section of `CONTRIBUTING.md` and the product's own conventions.
-2. Never change an approved test to make it pass. If a test looks wrong, or the specification turns out to be incomplete, stop and ask: the fix may belong in the specification.
+2. Never change an approved test to make it pass. If a test looks wrong, or the specification turns out to be incomplete, stop and ask: the fix may belong in the specification. A test change the user approves goes in its own `test:` commit, like the first ones.
 3. Name and justify every new dependency. OSI-approved licenses only.
 4. Run `just ci` until it is green.
-5. Update the documentation that the change makes wrong, set the ADRs this change proposed to `accepted`, and tick the tasks in the OpenSpec change.
+5. Update the documentation that the change makes wrong, set the ADRs this change proposed to `accepted`, and tick the tasks in the OpenSpec change. Tick a task only once its verification has passed: a task verified by CI on GitHub is ticked after CI is green, in a follow-up commit.
 
 ## 3. Hand over
 
