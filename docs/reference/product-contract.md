@@ -6,7 +6,7 @@ Fonderie's CI knows a product only through this contract, whatever its stack:
 
 | Element | Requirement |
 | --- | --- |
-| `mise.toml` | Declares the product's tools and their versions |
+| `mise.toml` | Declares the product's tools with exact versions (`node = "26.15.0"`, not `node = "26"`), so every machine and every CI run uses the same ones. Renovate proposes the upgrades |
 | Native toolchain files | Allowed when the ecosystem has one (for example `rust-toolchain.toml`) |
 | `justfile` | Exposes a `ci` recipe that runs every check. It is self-contained: on a fresh clone where only `mise install` has run, it installs the product's dependencies itself, from the lockfile without updating it (for example `pnpm install --frozen-lockfile`, `npm ci`, `cargo build --locked`) |
 | `.github/workflows/fonderie.yml` | Calls `vkrebs/fonderie/.github/workflows/product-ci.yml@<version>` |
