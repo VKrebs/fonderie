@@ -3,5 +3,6 @@
 # Installed by `just setup`: Fonderie's skills come from skills/, OpenSpec's are regenerated
 /.agents/
 /.claude/skills/
+/skills-lock.json
 .DS_Store
 Thumbs.db
