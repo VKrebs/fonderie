@@ -38,14 +38,16 @@ The product can add its own rulesets as other files in `.github/rulesets/`: GitH
     On an update, run it with no arguments. Show the user its report: `created`, `updated`, `block updated`, `unchanged`, `kept`, `skipped`.
 4. **Contract.** If the report shows `contract` lines (no `mise.toml`, no `justfile`, no `ci` recipe), help the user add what is missing, without overwriting their files.
 5. **OpenSpec.** If there is no `openspec/` folder, run `npx @fission-ai/openspec@latest init`.
-6. **Commit.** Suggest committing everything, including `.fonderie.json` and the installed skills, and pushing it. If the repository is not on GitHub yet, it must be created and pushed before the next step.
-7. **Protect the default branch** (only if rulesets are on). Ask the user before doing it: it changes the repository's settings on GitHub, and afterwards nobody can push to the default branch directly, only through pull requests. If they agree, run from the repository root:
+6. **Commit.** Commit everything, including `.fonderie.json` and the installed skills, after the user agrees.
+    - **First adoption, default branch not protected yet**: commit on the default branch and push. If the repository is not on GitHub yet, it must be created and pushed before the next step.
+    - **Otherwise** (an update, or the default branch is already protected): never commit to the default branch. Create a short-lived branch such as `chore/update-fonderie`, commit, push and open a pull request. A human merges it.
+7. **Protect the default branch** (only if rulesets are on). `rulesets.mjs apply` applies **every** file in `.github/rulesets/`, not only Fonderie's. Ask the user before doing it, and list in the question each file with the name of its ruleset and what it enforces (for `fonderie-main.json`: no deletion or force push, a pull request required, the `fonderie / just ci` and `fonderie / Secrets · gitleaks` checks required). Say that afterwards nobody can push to the default branch directly, only through pull requests. If they agree, run from the repository root:
 
     ```sh
     node <this skill's folder>/scripts/rulesets.mjs apply
     ```
 
-    It uses the user's own GitHub CLI (`gh`), signed in with admin rights on the repository; if `gh` is missing or signed out, say so and stop this step. It creates or updates one ruleset per file in `.github/rulesets/` and lists rulesets that exist on GitHub but in no file, without touching them. From then on, Fonderie's CI checks after each merge that GitHub still matches the files.
+    It uses the user's own GitHub CLI (`gh`), signed in with admin rights on the repository; if `gh` is missing or signed out, say so and stop this step. It creates or updates one ruleset per file and lists rulesets that exist on GitHub but in no file, without touching them. When step 6 opened a pull request that changes `.github/rulesets/`, apply before the pull request is merged: Fonderie's CI checks after each merge that GitHub still matches the files, and fails until they are applied.
 8. **Finish.** Remind the user that Renovate needs its GitHub app, installed once on their account (https://github.com/apps/renovate), to act on `renovate.json`. For a new product, the next step is the `discover-product` skill.
 
 ## Rules
