@@ -43,7 +43,7 @@ The product can add its own rulesets as other files in `.github/rulesets/`: GitH
     npx --yes @fission-ai/openspec@2 init --tools <tools> --scope project --no-animation
     ```
 
-    `<tools>` lists the agents from the settings, comma-separated, with OpenSpec's names: `claude-code` is `claude`; `codex`, `cursor`, `github-copilot` and `opencode` keep their names. OpenSpec writes its skills to `.agents/skills/`, which most agents read directly; for Claude Code it adds symbolic links in `.claude/skills/`. Commit both. If the command fails (no network, for example), tell the user to run it themselves; never create `openspec/` by hand.
+    `<tools>` lists the agents from the settings, comma-separated, with OpenSpec's names: `claude-code` is `claude`; `codex`, `cursor`, `github-copilot` and `opencode` keep their names. OpenSpec writes its skills to `.agents/skills/`, which most agents read directly; for Claude Code it adds symbolic links in `.claude/skills/`, or copies on Windows. Commit both. If the command fails (no network, for example), tell the user to run it themselves; never create `openspec/` by hand.
 6. **Commit.** Commit everything, including `.fonderie.json` and the installed skills, after the user agrees.
     - **First adoption, default branch not protected yet**: commit on the default branch and push. If the repository is not on GitHub yet, offer to create it with the visibility from the settings, and only if the user agrees run `gh repo create <owner>/<name> --<public|private> --source . --push`.
     - **Otherwise** (an update, or the default branch is already protected): never commit to the default branch. Create a short-lived branch such as `chore/update-fonderie`, commit, push and open a pull request. A human merges it.
@@ -53,7 +53,9 @@ The product can add its own rulesets as other files in `.github/rulesets/`: GitH
     node <this skill's folder>/scripts/rulesets.mjs apply
     ```
 
-    It uses the user's own GitHub CLI (`gh`), signed in with admin rights on the repository; if `gh` is missing or signed out, say so and stop this step. It creates or updates one ruleset per file and lists rulesets that exist on GitHub but in no file, without touching them. When step 6 opened a pull request that changes `.github/rulesets/`, apply before the pull request is merged: Fonderie's CI checks after each merge that GitHub still matches the files, and fails until they are applied.
+    It uses the user's own GitHub CLI (`gh`), signed in with admin rights on the repository; if `gh` is missing or signed out, say so and stop this step. It creates or updates one ruleset per file and lists rulesets that exist on GitHub but in no file, without touching them. Fonderie's CI checks after each push to the default branch that GitHub still matches the files (job `Rulesets · drift`), and fails until they are applied:
+    - on a first adoption, step 6 pushed before this step, so that first check has failed: once the rulesets are applied, re-run it (`gh run rerun <run id> --failed`, using the latest `Fonderie CI` run on the default branch from `gh run list`) and check that it passes;
+    - when step 6 opened a pull request that changes `.github/rulesets/`, apply before the pull request is merged.
 8. **Finish.** Remind the user that Renovate needs its GitHub app, installed once on their account (https://github.com/apps/renovate), to act on `renovate.json`. For a new product, the next step is the `discover-product` skill.
 
 ## Rules
