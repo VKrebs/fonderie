@@ -1,0 +1,55 @@
+# Fonderie's reusable CI, called by every product (and by Fonderie itself in canary mode).
+# It is stack-agnostic (ADR-0001): it installs the tools the product declares in mise.toml,
+# then runs the product's `just ci` recipe, the same command as on a developer machine.
+#
+# Actions are referenced by tag for now; pinning them to commit SHAs comes with Renovate.
+name: Product CI (Fonderie)
+
+on:
+  workflow_call:
+    inputs:
+      canary:
+        description: Install Fonderie into an empty example product before testing (Fonderie internal use)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: just ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # The checked-out repository is the product under test: trust its mise configuration.
+      MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Fonderie into the example product (canary)
+        if: inputs.canary
+        uses: ./.github/actions/canary
+      - name: Install mise
+        uses: jdx/mise-action@v2
+        with:
+          install: false
+      - name: Install the declared toolchains
+        working-directory: ${{ env.PRODUCT_DIR || '.' }}
+        run: mise install
+      - name: just ci
+        working-directory: ${{ env.PRODUCT_DIR || '.' }}
+        run: mise exec -- just ci
+
+  secrets:
+    name: Secrets · gitleaks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan the whole Git history
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest git /repo --redact --verbose

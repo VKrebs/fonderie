@@ -1,0 +1,63 @@
+# Contributing to Fonderie
+
+<!-- fonderie:begin (managed by Fonderie, do not edit inside this block) -->
+
+This guide is for humans and agents alike. This block is maintained by [Fonderie](https://github.com/vkrebs/fonderie) through the `adopt-fonderie` skill: add product-specific rules outside it.
+
+## Workflow
+
+Each step has a skill ([list in Fonderie](https://github.com/vkrebs/fonderie/tree/main/skills)). Call it by name.
+
+1. **Specify** with `specify`: an OpenSpec proposal with Given / When / Then scenarios, checked with `review-spec` before anything else.
+2. **Tests first** with `implement-change`: the tests that encode the scenarios are written and shown failing, then the agent stops. A human approves the tests.
+3. **Implement** the smallest change that makes the approved tests pass, until `just ci` is green.
+4. **Review** with `peer-review`: two reviewers with a fresh context, security and quality. Every finding is fixed or answered in writing in the pull request.
+5. **Pull request.** Short-lived branch, green CI. Only humans merge.
+6. **Archive** the OpenSpec change once merged, so the main specification stays current.
+
+At the start of a product, `discover-product` captures its vision, users, scope and glossary. Whenever a decision is hard to reverse, `write-adr` records it.
+
+## Branches and commits
+
+- **Trunk-based.** `main` is always releasable. Branches live a day or two at most. Unfinished work hides behind a feature flag.
+- **Conventional Commits** (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`, `ci:`), one topic per commit.
+
+## Writing
+
+- Everything is in English, in GitHub Flavored Markdown.
+- Decisions that are expensive to reverse get an ADR in `docs/adr/` (MADR 4.0.0), written in the pull request that makes them.
+- Documentation is updated in the same pull request as the change it describes.
+
+## Code
+
+Formatting and everything else a tool can check is enforced by the stack's formatter and linter, run by `just ci` from the product's first change. The rules below are what a tool cannot check. Conventions specific to this product go after this block.
+
+- Follow the patterns already in the codebase before introducing a new one.
+- Name things with the words of the specification and the product glossary.
+- Build only what the specification asks for: no speculative abstraction, option or extension point.
+- Handle or propagate every error explicitly; never swallow one.
+- Comments explain why, not what. No dead or commented-out code.
+- Keep the diff to the change: a refactor gets its own pull request.
+
+## Tests and data
+
+- Every scenario is covered by an automated test that runs in `just ci`.
+- Integration tests use real dependencies (for example a database started by Testcontainers), not mocks.
+- When the product stores data, schema migrations stay compatible with the previous version of the code (expand/contract): add, migrate, then remove in a later release. Never drop or rename something in use directly, and never roll back by reverting a migration.
+
+## Dependencies and secrets
+
+- New dependencies are named and justified in the pull request. OSI-approved licenses only, no BSL or SSPL.
+- Secrets never enter the repository, not even in tests. gitleaks fails the CI.
+
+<!-- fonderie:end -->
+
+## Working on Fonderie itself
+
+- **Setup**: `mise install`, then `just setup` once, to install Fonderie's own skills for Claude Code and initialise OpenSpec. Read `AGENTS.md` and `docs/explanation/principles.md` first.
+- **Skills**: `skills/` is the source of truth. After changing a skill, run `just setup` again so your agent uses the new version.
+- **What Fonderie installs** lives in `skills/adopt-fonderie/assets/` and is written by `skills/adopt-fonderie/scripts/sync.mjs`. Change it there, never in a product.
+- **Fonderie adopts itself**: after changing an asset, run `just adopt-self` so this repository gets the change too. `just ci` fails while Fonderie's own installed files are out of date.
+- **The canary** installs Fonderie into an empty repository, checks that a second run changes nothing, then runs the product CI on it. Locally: `just canary`.
+- **Documentation** follows Diátaxis (`docs/README.md`).
+- **Respect ADR-0002**: shared logic is referenced (reusable workflow) or installed (skills, managed files and blocks), never copied by hand.

@@ -1,0 +1,4 @@
+# LF line endings everywhere, including on Windows (scripts, YAML, justfile)
+* text=auto eol=lf
+*.png binary
+*.jpg binary

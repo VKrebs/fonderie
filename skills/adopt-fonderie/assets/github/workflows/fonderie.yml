@@ -1,0 +1,15 @@
+# Managed by Fonderie (adopt-fonderie): all CI logic lives in Fonderie, this file only calls it.
+name: Fonderie CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  merge_group:
+
+permissions:
+  contents: read
+
+jobs:
+  fonderie:
+    uses: vkrebs/fonderie/.github/workflows/product-ci.yml@@@FONDERIE_REF@@

@@ -1,0 +1,4 @@
+# Add the build outputs and dependency folders of your stack here.
+.env
+.DS_Store
+Thumbs.db

@@ -1,0 +1,37 @@
+---
+name: discover-product
+description: Captures a product's vision, users, scope and domain glossary before any feature is specified. Use when starting a new product, when the user describes a product idea, or when docs/product/ is missing or out of date.
+license: MIT
+---
+
+# Discover the product
+
+Features are specified against a shared understanding of the product. This skill builds that understanding with the user and writes it down, so every later specification, test and review uses the same words and the same boundaries.
+
+## Output
+
+- `docs/product/vision.md`: problem, users and roles, desired outcomes, scope, non-goals, constraints, open questions.
+- `docs/product/glossary.md`: one entry per domain term, with its definition and the synonyms to avoid.
+- A short list of candidate first changes, smallest first.
+
+## How to run the interview
+
+1. Read what already exists: `README.md`, `docs/product/`, `openspec/specs/`, `docs/adr/`. Never ask the user for something the repository already answers.
+2. Ask in rounds. A round contains every question whose answer does not depend on another open question. Number the questions, and give your recommended answer for each, worded so that "yes" accepts it.
+3. Wait for the answers, then ask the next round. Stop when every topic below is answered or explicitly marked as open.
+4. Never invent an answer. Anything the user does not know yet goes under "Open questions".
+
+## Topics, in this order
+
+1. **Problem**: what hurts today, for whom, and how it is handled now.
+2. **Users and roles**: who uses the product and what each role may do.
+3. **Outcomes**: what changes for users when the product works, and how we would notice.
+4. **Scope**: what is in, and what is explicitly out (non-goals).
+5. **Constraints**: privacy, data ownership, platforms, budget, regulations, integrations.
+6. **Domain language**: every noun and verb the user relies on. Agree on one term per concept and record it in the glossary.
+
+## Finishing
+
+1. Write both files, using the glossary terms everywhere in the vision.
+2. Propose the first changes, smallest first. If the product has no stack yet, the first change sets one up and records the choice with the `write-adr` skill.
+3. Ask the user to review both files before any feature is specified. They become inputs to the `specify` skill.

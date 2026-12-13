@@ -1,0 +1,4 @@
+# Tools to work on Fonderie itself (it follows its own product contract, ADR-0001).
+[tools]
+just = "1"
+node = "22"

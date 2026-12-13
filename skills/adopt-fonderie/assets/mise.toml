@@ -1,0 +1,6 @@
+# Tools of this product, installed by `mise install` locally and in CI (Fonderie product contract).
+# Add the toolchains of your stack here when you choose it.
+[tools]
+just = "1"
+# Needed by the factory's own tools (skills CLI, OpenSpec), whatever the stack.
+node = "22"

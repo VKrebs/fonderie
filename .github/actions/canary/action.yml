@@ -1,0 +1,17 @@
+name: Install Fonderie into an example product
+description: Installs Fonderie into an empty repository with the adopt-fonderie script, checks that a second run changes nothing, and points the next steps at it (Fonderie internal use)
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - name: Install Fonderie into _canary/
+      shell: bash
+      run: |
+        mkdir _canary
+        git -C _canary init --quiet
+        node skills/adopt-fonderie/scripts/sync.mjs --target _canary --name "Example product" --description "Canary product built by Fonderie's CI."
+        node skills/adopt-fonderie/scripts/sync.mjs --target _canary --check
+        echo "PRODUCT_DIR=_canary" >> "$GITHUB_ENV"

@@ -1,0 +1,10 @@
+{
+  "name": "Fonderie",
+  "description": "An automated software factory that anyone can adopt.",
+  "visibility": "public",
+  "agents": [
+    "claude-code"
+  ],
+  "fonderieRef": "main",
+  "source": "https://github.com/vkrebs/fonderie"
+}
