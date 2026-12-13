@@ -30,7 +30,7 @@ A good specification is the result of decisions, not of guesses. This skill inte
 ## Writing the proposal
 
 1. Summarise the decisions and ask the user to confirm that nothing is missing.
-2. Create the OpenSpec change (`/opsx:propose`, or the `openspec` CLI): a proposal, specification deltas (ADDED / MODIFIED / REMOVED) and tasks.
+2. Create the OpenSpec change (OpenSpec's `openspec-propose` skill, or the `openspec` CLI): a proposal, specification deltas (ADDED / MODIFIED / REMOVED) and tasks.
 3. Write each scenario as Given / When / Then, with concrete values and one observable behaviour per scenario.
 4. Keep implementation details out of the specification unless they are part of an external contract.
 5. Run the `review-spec` skill on the change and fix what it finds before handing over.

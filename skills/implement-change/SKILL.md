@@ -32,4 +32,4 @@ The human approves the tests, then the code has to satisfy them. This skill keep
 
 1. Run the `peer-review` skill and fix or answer every finding.
 2. Commit with Conventional Commits, push, and open a pull request that lists: the change, the scenarios and their tests, the review findings and what was done about each.
-3. **Never merge.** A human merges, then the change is archived (`/opsx:archive` or the `openspec` CLI).
+3. **Never merge.** A human merges, then the change is archived (OpenSpec's `openspec-archive-change` skill, or the `openspec` CLI).
