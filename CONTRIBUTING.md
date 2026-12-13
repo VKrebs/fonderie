@@ -58,6 +58,7 @@ Formatting and everything else a tool can check is enforced by the stack's forma
 - **Skills**: `skills/` is the source of truth. After changing a skill, run `just setup` again so your agent uses the new version.
 - **What Fonderie installs** lives in `skills/adopt-fonderie/assets/` and is written by `skills/adopt-fonderie/scripts/sync.mjs`. Change it there, never in a product.
 - **Fonderie adopts itself**: after changing an asset, run `just adopt-self` so this repository gets the change too. `just ci` fails while Fonderie's own installed files are out of date.
+- **Fonderie's own rulesets**: `.github/rulesets/fonderie-main.json` is installed like in any product; `.github/rulesets/fonderie-self.json` adds the canary checks. A maintainer applies them with `node skills/adopt-fonderie/scripts/rulesets.mjs apply` after merging a change to either file.
 - **The canary** installs Fonderie into an empty repository, checks that a second run changes nothing, then runs the product CI on it. Locally: `just canary`.
 - **Documentation** follows Diátaxis (`docs/README.md`).
 - **Respect ADR-0002**: shared logic is referenced (reusable workflow) or installed (skills, managed files and blocks), never copied by hand.

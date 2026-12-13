@@ -22,6 +22,7 @@ The reusable workflow installs mise, runs `mise install`, then `mise exec -- jus
 | `visibility` | Intended repository visibility on GitHub: `public` or `private`. Informational for now: it guides the repository creation | `public` |
 | `agents` | Agents the skills are installed for: `claude-code`, `codex`, `cursor`, `github-copilot`, `opencode` | `claude-code` |
 | `fonderieRef` | Fonderie version whose workflow the product calls | `main` (until v1) |
+| `rulesets` | Install Fonderie's ruleset for the default branch (`.github/rulesets/fonderie-main.json`). Rulesets on private repositories need a paid GitHub plan | `true` |
 
 ## Installed files (ADR-0002)
 
@@ -35,6 +36,19 @@ The starter `justfile` has a `ci` recipe with no checks yet and an `update-fonde
 
 | Option | Effect |
 | --- | --- |
-| `--name`, `--description`, `--visibility`, `--agents`, `--fonderie-ref` | Settings, stored in `.fonderie.json` (needed on the first run only) |
+| `--name`, `--description`, `--visibility`, `--agents`, `--fonderie-ref`, `--rulesets` | Settings, stored in `.fonderie.json` (needed on the first run only) |
 | `--target <dir>` | Repository to install into (default: current folder) |
 | `--check` | Writes nothing; exits with code 1 if a managed file or block is out of date |
+
+## Rulesets
+
+Each file in `.github/rulesets/` is one GitHub ruleset, in the JSON format of GitHub's REST API (the format GitHub exports). `fonderie-main.json` is managed by Fonderie: on the default branch it forbids deletion and force pushes, requires a pull request (no approval needed, conversations resolved) and requires the `fonderie / just ci` and `fonderie / Secrets · gitleaks` checks. A product adds its own rulesets as other files; GitHub applies them all together.
+
+`skills/adopt-fonderie/scripts/rulesets.mjs`, Node only, no dependencies:
+
+| Command | Effect |
+| --- | --- |
+| `apply` | Creates or updates each ruleset, matched by name, with the user's signed-in GitHub CLI. Needs admin rights; run by a human through `adopt-fonderie`, never by CI |
+| `check` | Read-only. Exits with code 1 if GitHub's rulesets differ from the files: a missing ruleset, a changed setting, or a repository ruleset that is in no file. Settings GitHub adds on its own are ignored |
+
+The reusable workflow runs `check` after every push to the default branch (job `Rulesets · drift`), with the Fonderie version set in `fonderieRef`. It does not run on pull requests: a pull request that changes a ruleset file is applied after it is merged.

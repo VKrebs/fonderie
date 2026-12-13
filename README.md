@@ -18,7 +18,7 @@ Phase 0 — walking skeleton. Exit criterion: a small feature goes from an OpenS
 | `docs/` | Documentation (Diátaxis); `docs/adr/` holds the decisions that are expensive to reverse (MADR 4.0.0) |
 | `.github/workflows/product-ci.yml` | Stack-agnostic reusable CI called by every product |
 | `.github/workflows/ci.yml` | Fonderie's own CI: installs Fonderie into an empty example product and tests it (canary) |
-| `.github/workflows/fonderie.yml`, `.fonderie.json` | Fonderie adopted in itself, like any product |
+| `.github/workflows/fonderie.yml`, `.fonderie.json`, `.github/rulesets/` | Fonderie adopted in itself, like any product, plus a ruleset requiring its canary |
 | `skills/` | Agent skills published by Fonderie (Agent Skills format), including `adopt-fonderie` which installs Fonderie into a repository |
 | `.claude/` | Claude Code adapter: the two reviewer subagents used by `peer-review` |
 | `justfile`, `mise.toml` | Fonderie's own product contract: `just ci` checks its installed files, `just setup` installs its skills, `just canary` tests what it installs |

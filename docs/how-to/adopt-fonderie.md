@@ -10,14 +10,16 @@ Works the same for a new repository and for an existing one.
 
    The skills CLI collects anonymous usage data; set `DO_NOT_TRACK=1` to turn it off.
 
-2. Ask your agent to run the `adopt-fonderie` skill. It asks for the product name, a description, the visibility (`public` or `private`), the agents and the Fonderie version, then writes Fonderie's files with a deterministic script and runs `openspec init`.
+2. Ask your agent to run the `adopt-fonderie` skill. It asks for the product name, a description, the visibility (`public` or `private`), the agents, the Fonderie version and whether to protect the default branch, then writes Fonderie's files with a deterministic script and runs `openspec init`.
 3. Read the script's report. If it shows `contract` lines (no `mise.toml`, no `justfile`, or no `ci` recipe), add what is missing: Fonderie never overwrites your files.
 4. Commit everything, including `.fonderie.json` and the installed skills.
-5. Create the repository on GitHub with the chosen visibility if it does not exist yet, and protect `main`: pull request required, the "Fonderie CI" check required, signed commits.
-6. For a new product, run the `discover-product` skill, then set up the stack as the first change (see `docs/tutorials/first-feature.md`).
+5. Create the repository on GitHub with the chosen visibility if it does not exist yet, and push. The skill then offers to protect the default branch: it applies `.github/rulesets/` with your GitHub CLI (`gh`, signed in with admin rights). Accept, or apply later by asking your agent to run that step.
+6. Install the [Renovate app](https://github.com/apps/renovate) once on your GitHub account, if it is not there yet, so that `renovate.json` takes effect. Choosing "All repositories" covers every future product.
+7. For a new product, run the `discover-product` skill, then set up the stack as the first change (see `docs/tutorials/first-feature.md`).
 
 # Update Fonderie in a repository
 
 1. `just update-fonderie` updates Fonderie's and OpenSpec's skills.
 2. Ask your agent to run `adopt-fonderie` again: it reruns the script with the settings in `.fonderie.json`. Managed files and the Fonderie blocks are refreshed; everything else is left alone.
 3. To move to another Fonderie version, change `fonderieRef` in `.fonderie.json` before rerunning.
+4. If the update changed `.github/rulesets/fonderie-main.json`, merge it, then let the skill apply it: until then, the `Rulesets · drift` check fails on the default branch.
