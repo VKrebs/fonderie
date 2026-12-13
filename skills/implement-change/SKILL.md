@@ -33,5 +33,5 @@ The human approves the tests, then the code has to satisfy them. This skill keep
 
 1. Run the `peer-review` skill and fix or answer every finding.
 2. Archive the OpenSpec change on the branch (OpenSpec's `openspec-archive-change` skill, or the `openspec` CLI), so the main specification is updated by the same merge.
-3. Commit with Conventional Commits, push, and open one pull request for the whole change (specification, ADRs, tests and code) that lists: the change, the scenarios and their tests, the review findings and what was done about each.
+3. Commit with Conventional Commits, push, and open one pull request for the whole change (specification, ADRs, tests and code). Fill every section of the pull request template (`.github/pull_request_template.md`), and tick only the checklist items that are true.
 4. **Never merge.** A human merges.

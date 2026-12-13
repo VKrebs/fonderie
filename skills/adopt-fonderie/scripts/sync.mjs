@@ -23,6 +23,7 @@ const AGENTS = ['claude-code', 'codex', 'cursor', 'github-copilot', 'opencode'];
 const MANAGED = [
   ['github/workflows/fonderie.yml', '.github/workflows/fonderie.yml'],
   ['docs/adr/adr-template.md', 'docs/adr/adr-template.md'],
+  ['github/pull_request_template.md', '.github/pull_request_template.md'],
 ];
 // Only when rulesets are on: the default branch's protection, as code. Applied by rulesets.mjs, never by this script.
 const RULESETS = [['github/rulesets/fonderie-main.json', '.github/rulesets/fonderie-main.json']];

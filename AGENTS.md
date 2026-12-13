@@ -45,4 +45,4 @@ Fonderie adopts itself: the block above is the one every product gets. This sect
 - **What this repository is**: the skills (`skills/`, including `adopt-fonderie`, which installs Fonderie into a repository), the reusable CI workflow (`.github/workflows/product-ci.yml`), the reviewer adapters it installs (`skills/adopt-fonderie/assets/`) and the documentation.
 - **Read also** `docs/explanation/principles.md`: every change must respect the principles.
 - **Skills come from `skills/`**, not from the skills CLI's copy of a release: run `just setup` after changing one.
-- **Never hand-edit a file that `adopt-fonderie` manages** in this repository either (the blocks above, `.github/workflows/fonderie.yml`, `.github/rulesets/fonderie-main.json`, `.claude/agents/`, `docs/adr/adr-template.md`). Change the asset, then run `just adopt-self`.
+- **Never hand-edit a file that `adopt-fonderie` manages** in this repository either (the blocks above, `.github/workflows/fonderie.yml`, `.github/pull_request_template.md`, `.github/rulesets/fonderie-main.json`, `.claude/agents/`, `docs/adr/adr-template.md`). Change the asset, then run `just adopt-self`.

@@ -12,7 +12,7 @@ Fonderie is installed, not copied by hand: this skill's script writes every file
 
 | Kind | Files | On every run |
 | --- | --- | --- |
-| Managed | `.github/workflows/fonderie.yml`, `docs/adr/adr-template.md`, `.github/rulesets/fonderie-main.json` (unless rulesets are off), and for Claude Code `.claude/agents/*-reviewer.md` | Overwritten from Fonderie |
+| Managed | `.github/workflows/fonderie.yml`, `.github/pull_request_template.md`, `docs/adr/adr-template.md`, `.github/rulesets/fonderie-main.json` (unless rulesets are off), and for Claude Code `.claude/agents/*-reviewer.md` | Overwritten from Fonderie |
 | Managed block | A marked block inside `AGENTS.md` and `CONTRIBUTING.md` | Only the block is replaced; the rest of the file belongs to the product |
 | Starter | `README.md`, `CLAUDE.md` (Claude Code only), `mise.toml`, `justfile`, `.editorconfig`, `.gitattributes`, `.gitignore`, `renovate.json`, `docs/adr/README.md`, the product's first ADR (inherit Fonderie's decisions; skipped if the repository already has ADRs) | Created only if missing, then owned by the product |
 | Settings | `.fonderie.json` | Stores the answers, so later runs need no questions |
