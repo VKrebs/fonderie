@@ -26,10 +26,11 @@ The human approves the tests, then the code has to satisfy them. This skill keep
 2. Never change an approved test to make it pass. If a test looks wrong, or the specification turns out to be incomplete, stop and ask: the fix may belong in the specification.
 3. Name and justify every new dependency. OSI-approved licenses only.
 4. Run `just ci` until it is green.
-5. Update the documentation that the change makes wrong, and tick the tasks in the OpenSpec change.
+5. Update the documentation that the change makes wrong, set the ADRs this change proposed to `accepted`, and tick the tasks in the OpenSpec change.
 
 ## 3. Hand over
 
 1. Run the `peer-review` skill and fix or answer every finding.
-2. Commit with Conventional Commits, push, and open a pull request that lists: the change, the scenarios and their tests, the review findings and what was done about each.
-3. **Never merge.** A human merges, then the change is archived (OpenSpec's `openspec-archive-change` skill, or the `openspec` CLI).
+2. Archive the OpenSpec change on the branch (OpenSpec's `openspec-archive-change` skill, or the `openspec` CLI), so the main specification is updated by the same merge.
+3. Commit with Conventional Commits, push, and open one pull request for the whole change (specification, ADRs, tests and code) that lists: the change, the scenarios and their tests, the review findings and what was done about each.
+4. **Never merge.** A human merges.

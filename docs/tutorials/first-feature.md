@@ -26,9 +26,9 @@ After your approval, `implement-change` implements the change. For this first ch
 
 `implement-change` ends with the `peer-review` skill: two reviewers with a fresh context (security; quality and architecture) review the diff. Decide, for each finding, whether it is fixed or answered.
 
-## 5. Merge and archive
+## 5. Merge
 
-The agent opens the pull request. Wait for green CI, then merge it yourself, and archive the OpenSpec change.
+The agent archives the OpenSpec change on the branch, then opens one pull request with the specification, the ADR, the tests and the code. Wait for green CI, then merge it yourself: the main specification is updated by the same merge.
 
 ## What to note for the retrospective
 

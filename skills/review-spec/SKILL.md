@@ -24,9 +24,12 @@ Tests are written from the scenarios, so every weakness in a scenario becomes a 
 - **Unhappy paths**: errors, limits, permissions and unavailable dependencies are specified, not only the happy path.
 - **No implementation leak**: no tables, classes or frameworks unless they are part of an external contract.
 - **Consistent**: the terms match the glossary; nothing contradicts existing specifications or ADRs; ADDED / MODIFIED / REMOVED are used correctly.
+- **Decisions recorded**: a decision that passes the ADR test (a stack choice, for example) has a `proposed` ADR in the same change, and no decision is justified by another that has not been made.
 - **Measurable non-functional needs**: "fast" becomes a number with a unit and a percentile.
 - **Right size**: one capability and a few days of work at most. Propose a split otherwise.
 
 ## Output format
 
 For each finding, most severe first: severity (blocking, major, minor), location (file and requirement or scenario), problem, and a suggested rewrite. If you find nothing, say so and list what you checked. Do not invent findings.
+
+A finding that the user decides not to fix now, but that a later change must handle (for example "a future change must MODIFY this requirement"), is written into the change's `proposal.md` under a "Notes for later changes" heading. A finding that lives only in the conversation is lost.

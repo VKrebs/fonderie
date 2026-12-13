@@ -26,6 +26,7 @@ A good specification is the result of decisions, not of guesses. This skill inte
     - non-functional needs that are observable: performance, security, privacy, accessibility;
     - what is explicitly out of scope.
 5. Use the glossary terms. When a new term appears, agree on it and add it to the glossary.
+6. Justify each decision by its own merits. Never by a decision that has not been made yet (for example "because we will probably use framework X"): either make that decision now, or leave it out of the reasoning.
 
 ## Writing the proposal
 
@@ -33,4 +34,5 @@ A good specification is the result of decisions, not of guesses. This skill inte
 2. Create the OpenSpec change (OpenSpec's `openspec-propose` skill, or the `openspec` CLI): a proposal, specification deltas (ADDED / MODIFIED / REMOVED) and tasks.
 3. Write each scenario as Given / When / Then, with concrete values and one observable behaviour per scenario.
 4. Keep implementation details out of the specification unless they are part of an external contract.
-5. Run the `review-spec` skill on the change and fix what it finds before handing over.
+5. When a decision of this change passes the ADR test (hard to reverse, surprising without context, the result of a real trade-off; a stack choice always does), write the ADR now with the `write-adr` skill, with status `proposed`. It ships with the specification, so the user reviews the decision with it; the change that implements it sets the status to `accepted`.
+6. Run the `review-spec` skill on the change and fix what it finds before handing over.
