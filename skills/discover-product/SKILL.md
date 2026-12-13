@@ -27,11 +27,11 @@ Features are specified against a shared understanding of the product. This skill
 2. **Users and roles**: who uses the product and what each role may do.
 3. **Outcomes**: what changes for users when the product works, and how we would notice.
 4. **Scope**: what is in, and what is explicitly out (non-goals).
-5. **Constraints**: privacy, data ownership, platforms, budget, regulations, integrations.
+5. **Constraints**: privacy, data ownership, platforms, budget, regulations, integrations. Record constraints, not solutions: no language, framework, service or hosting here. Choosing them is a decision for the change that needs it, recorded with the `write-adr` skill.
 6. **Domain language**: every noun and verb the user relies on. Agree on one term per concept and record it in the glossary.
 
 ## Finishing
 
 1. Write both files, using the glossary terms everywhere in the vision.
-2. Propose the first changes, smallest first. If the product has no stack yet, the first change sets one up and records the choice with the `write-adr` skill.
+2. Propose the first changes, smallest first. If the product has no stack yet, the first change is the smallest real feature plus only the stack it needs (language, tests, formatter and linter in `just ci`), and records that choice with the `write-adr` skill. A web framework, hosting and deployment wait for the change that needs them.
 3. Ask the user to review both files before any feature is specified. They become inputs to the `specify` skill.
