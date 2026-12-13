@@ -25,7 +25,8 @@ Installed from Fonderie with the skills CLI. Use them by name. Do not improvise 
 ## Rules agents must not break
 
 - After writing the tests for a change, **stop and wait** for human approval before implementing.
-- **Never merge.** Open a pull request; a human merges.
+- **Never merge on your own initiative.** Open a pull request; a human decides the merge. Merge only on the human's explicit go for that pull request, once its checks pass.
 - **Never change a specification** to match the code without human approval. Specifications and ADRs are authoritative; docs and wikis are derived.
 - **Never commit a secret**, not even in a test.
 - Name and justify every new dependency in the pull request.
+- **Share what others need to know.** Something learned about working in this repository (a pitfall, a safe order of steps) goes into its documentation through a pull request, or into Fonderie when it concerns Fonderie, not only into an agent's memory.
