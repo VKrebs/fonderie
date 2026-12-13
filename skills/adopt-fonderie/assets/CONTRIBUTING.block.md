@@ -8,8 +8,8 @@ Each step has a skill ([list in Fonderie](https://github.com/vkrebs/fonderie/tre
 2. **Tests first** with `implement-change`: the tests that encode the scenarios are written and shown failing, then the agent stops. A human approves the tests.
 3. **Implement** the smallest change that makes the approved tests pass, until `just ci` is green.
 4. **Review** with `peer-review`: two reviewers with a fresh context, security and quality. Every finding is fixed or answered in writing in the pull request.
-5. **Pull request.** Short-lived branch, green CI. Only humans merge.
-6. **Archive** the OpenSpec change once merged, so the main specification stays current.
+5. **Archive** the OpenSpec change on the branch, once the implementation is done, so the main specification is updated by the same merge.
+6. **Pull request.** One change, one pull request: the specification, its ADRs, the tests and the code together, on a short-lived branch, with green CI. The human approves the specification and the tests in the conversation, before the code exists. Only humans merge.
 
 At the start of a product, `discover-product` captures its vision, users, scope and glossary. Whenever a decision is hard to reverse, `write-adr` records it.
 
