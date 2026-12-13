@@ -5,7 +5,7 @@ Works the same for a new repository and for an existing one.
 1. Install Fonderie's skills for your agents (here Claude Code):
 
    ```sh
-   npx skills@latest add vkrebs/fonderie --skill "*" -a claude-code
+   npx skills@1 add vkrebs/fonderie --skill "*" -a claude-code
    ```
 
    Keep the double quotes around `*`: they work in PowerShell, the Windows command prompt and Unix shells, whereas single quotes are passed literally by the Windows command prompt.
@@ -14,7 +14,7 @@ Works the same for a new repository and for an existing one.
 
 2. Ask your agent to run the `adopt-fonderie` skill. It asks for the product name, a description, the visibility (`public` or `private`), the agents, the Fonderie version and whether to protect the default branch, then writes Fonderie's files with a deterministic script and runs `openspec init`.
 3. Read the script's report. If it shows `contract` lines (no `mise.toml`, no `justfile`, or no `ci` recipe), add what is missing: Fonderie never overwrites your files.
-4. Commit everything, including `.fonderie.json` and the installed skills. OpenSpec's skills for Claude Code are symbolic links in `.claude/skills/` pointing to `.agents/skills/`, or plain copies when OpenSpec runs on Windows. Both work; with links, a Windows clone checks them out as links only with Git's `core.symlinks` enabled (and Windows Developer Mode on).
+4. Commit everything, including `.fonderie.json` and the installed skills. The skills CLI and OpenSpec put the skills in `.agents/skills/` and link the agent folders to them (for Claude Code, `.claude/skills/`). On Windows, turn on Developer Mode and run `git config --global core.symlinks true` before installing skills: without it the links break, switching branches can fail, and the skills end up committed twice.
 5. If the repository is not on GitHub yet, the skill offers to create it with the chosen visibility and push; or create it yourself. The skill then offers to protect the default branch: it applies `.github/rulesets/` with your GitHub CLI (`gh`, signed in with admin rights). Accept, or apply later by asking your agent to run that step.
 6. Install the [Renovate app](https://github.com/apps/renovate) once on your GitHub account, if it is not there yet, so that `renovate.json` takes effect. Choosing "All repositories" covers every future product.
 7. For a new product, run the `discover-product` skill, then set up the stack as the first change (see `docs/tutorials/first-feature.md`).

@@ -13,9 +13,11 @@ Each step has a skill ([list in Fonderie](https://github.com/vkrebs/fonderie/tre
 3. **Implement** the smallest change that makes the approved tests pass, until `just ci` is green.
 4. **Review** with `peer-review`: two reviewers with a fresh context, security and quality. Every finding is fixed or answered in writing in the pull request.
 5. **Archive** the OpenSpec change on the branch, once the implementation is done, so the main specification is updated by the same merge.
-6. **Pull request.** One change, one pull request: the specification, its ADRs, the tests and the code together, on a short-lived branch, with green CI. The human approves the specification and the tests in the conversation, before the code exists. Only humans merge.
+6. **Pull request.** One change, one pull request: the specification, its ADRs, the tests and the code together, on a short-lived branch, with green CI. The human approves the specification and the tests in the conversation, before the code exists. A human decides every merge: an agent merges only on the human's explicit go for that pull request, once its checks pass.
 
 At the start of a product, `discover-product` captures its vision, users, scope and glossary. Whenever a decision is hard to reverse, `write-adr` records it.
+
+A change with no behaviour a user could observe (tooling, CI, dependency updates, refactoring) skips the specification: it goes straight to a pull request that follows the template, with an ADR when the decision qualifies. `just ci` must pass, and a refactoring changes no test.
 
 ## Branches and commits
 
