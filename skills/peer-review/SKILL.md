@@ -21,7 +21,7 @@ A reviewer who saw the author's reasoning tends to repeat it. Each lens therefor
 - Authentication and authorisation: missing checks, client-side-only checks, privilege escalation.
 - Sensitive data in responses, errors or logs.
 - Unvalidated input at the boundaries: API, forms, files, environment variables.
-- New dependencies: license (OSI-approved, no BSL or SSPL), maintenance, real need.
+- New dependencies, transitive ones included: license (OSI-approved for code, no BSL or SSPL; CC0 or CC-BY-4.0 also allowed for data-only packages), maintenance, real need.
 - CI and workflows: broad permissions, unpinned actions, untrusted input interpolated into scripts.
 - Web frontends, if any: XSS and sensitive data stored in the browser.
 
@@ -29,6 +29,7 @@ A reviewer who saw the author's reasoning tends to repeat it. Each lens therefor
 
 - Every scenario of the change is covered by a test, and the code does nothing the specification does not ask for.
 - Tests would fail if the behaviour broke; integration tests use real dependencies.
+- Surviving or excluded mutants: each exclusion gives its reason, and no requirement or code was changed only to kill a mutant.
 - The tests the user approved are unchanged since their `test:` commit (`git diff <that commit> HEAD -- <test files>`), except changes the user approved in a later `test:` commit.
 - Data migrations stay compatible with the previous version of the code (expand/contract).
 - The change respects the ADRs and adds no needless coupling.

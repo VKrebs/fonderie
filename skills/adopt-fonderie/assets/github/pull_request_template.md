@@ -36,7 +36,7 @@
 
 - [ ] `just ci` is green locally and on this pull request
 - [ ] The tests were approved before any production code, and the approved tests are unchanged or their changes approved
-- [ ] Every new dependency is named, justified and OSI-licensed
+- [ ] Every new dependency is named and justified, and every license is allowed (OSI-approved for code; CC0 or CC-BY-4.0 for data-only packages)
 - [ ] Every review finding is fixed or answered
 - [ ] The documentation this change makes wrong is updated
 - [ ] The ADRs proposed by this change are accepted

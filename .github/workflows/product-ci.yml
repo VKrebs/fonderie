@@ -2,6 +2,8 @@
 # It is stack-agnostic (ADR-0001): it installs the tools the product declares in mise.toml,
 # then runs the product's `just ci` recipe, the same command as on a developer machine.
 # On the default branch it also checks that GitHub's rulesets still match .github/rulesets/.
+# `just ci` gets the full history, FONDERIE_BASE_REF and a .cache/ folder kept between runs, and
+# whatever it writes to reports/ is published with the run.
 #
 # Actions are referenced by tag for now; pinning them to commit SHAs comes with Renovate.
 name: Product CI (Fonderie)
@@ -28,10 +30,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # Full history, so `just ci` can compare the branch with FONDERIE_BASE_REF (incremental tools).
+          fetch-depth: 0
           persist-credentials: false
       - name: Install Fonderie into the example product (canary)
         if: inputs.canary
         uses: ./.github/actions/canary
+      - name: Restore the product's cache folder (.cache/)
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/${{ env.PRODUCT_DIR || '.' }}/.cache
+          key: fonderie-${{ runner.os }}-${{ github.head_ref || github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            fonderie-${{ runner.os }}-${{ github.head_ref || github.ref_name }}-
+            fonderie-${{ runner.os }}-${{ github.base_ref || github.event.repository.default_branch }}-
       - name: Install mise
         uses: jdx/mise-action@v2
         with:
@@ -41,7 +53,18 @@ jobs:
         run: mise install
       - name: just ci
         working-directory: ${{ env.PRODUCT_DIR || '.' }}
+        env:
+          # The branch to compare with: the pull request's target, or the default branch on a push.
+          FONDERIE_BASE_REF: origin/${{ github.base_ref || github.event.repository.default_branch }}
         run: mise exec -- just ci
+      - name: Publish the product's reports (reports/)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: ${{ env.PRODUCT_DIR || '.' }}/reports/
+          if-no-files-found: ignore
+          retention-days: 14
 
   secrets:
     name: Secrets · gitleaks

@@ -2,3 +2,6 @@
 .env
 .DS_Store
 Thumbs.db
+# Kept between CI runs by Fonderie's CI (incremental tools); reports/ is published with each run.
+.cache/
+reports/
