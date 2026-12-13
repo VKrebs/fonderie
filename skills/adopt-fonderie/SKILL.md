@@ -1,6 +1,6 @@
 ---
 name: adopt-fonderie
-description: Sets up Fonderie in a repository, or refreshes it after an update. Writes the conventions, the agent adapters and the CI wiring with a deterministic script, then initialises OpenSpec. Use when the user wants to adopt Fonderie in a new or existing repository, or to refresh Fonderie's files after updating the skills.
+description: Sets up Fonderie in a repository, or refreshes it after an update. Writes the conventions, the agent adapters, the CI wiring and the default branch's ruleset with deterministic scripts, initialises OpenSpec, and can apply the ruleset on GitHub. Use when the user wants to adopt Fonderie in a new or existing repository, or to refresh Fonderie's files after updating the skills.
 license: MIT
 ---
 
@@ -12,10 +12,12 @@ Fonderie is installed, not copied by hand: this skill's script writes every file
 
 | Kind | Files | On every run |
 | --- | --- | --- |
-| Managed | `.github/workflows/fonderie.yml`, `docs/adr/adr-template.md`, and for Claude Code `.claude/agents/*-reviewer.md` | Overwritten from Fonderie |
+| Managed | `.github/workflows/fonderie.yml`, `docs/adr/adr-template.md`, `.github/rulesets/fonderie-main.json` (unless rulesets are off), and for Claude Code `.claude/agents/*-reviewer.md` | Overwritten from Fonderie |
 | Managed block | A marked block inside `AGENTS.md` and `CONTRIBUTING.md` | Only the block is replaced; the rest of the file belongs to the product |
 | Starter | `README.md`, `CLAUDE.md` (Claude Code only), `mise.toml`, `justfile`, `.editorconfig`, `.gitattributes`, `.gitignore`, `renovate.json`, `docs/adr/README.md`, the product's first ADR (inherit Fonderie's decisions; skipped if the repository already has ADRs) | Created only if missing, then owned by the product |
 | Settings | `.fonderie.json` | Stores the answers, so later runs need no questions |
+
+The product can add its own rulesets as other files in `.github/rulesets/`: GitHub applies them together with Fonderie's.
 
 ## Steps
 
@@ -25,17 +27,26 @@ Fonderie is installed, not copied by hand: this skill's script writes every file
     - one sentence describing the product;
     - repository visibility: `public` (recommended: free GitHub features such as artifact attestations) or `private`;
     - the agents the skills were installed for: `claude-code`, `codex`, `cursor`, `github-copilot`, `opencode`;
-    - the Fonderie version to call: `main` until v1, then a release tag.
+    - the Fonderie version to call: `main` until v1, then a release tag;
+    - whether to protect the default branch with Fonderie's ruleset: yes (recommended). A private repository needs a paid GitHub plan for rulesets: on GitHub Free, answer no.
 3. **Run the script** from the repository root, with the path of this skill's folder:
 
     ```sh
-    node <this skill's folder>/scripts/sync.mjs --name "<name>" --description "<sentence>" --visibility <public|private> --agents <a,b> --fonderie-ref <ref>
+    node <this skill's folder>/scripts/sync.mjs --name "<name>" --description "<sentence>" --visibility <public|private> --agents <a,b> --fonderie-ref <ref> --rulesets <true|false>
     ```
 
     On an update, run it with no arguments. Show the user its report: `created`, `updated`, `block updated`, `unchanged`, `kept`, `skipped`.
 4. **Contract.** If the report shows `contract` lines (no `mise.toml`, no `justfile`, no `ci` recipe), help the user add what is missing, without overwriting their files.
 5. **OpenSpec.** If there is no `openspec/` folder, run `npx @fission-ai/openspec@latest init`.
-6. **Finish.** Suggest committing everything, including `.fonderie.json` and the installed skills. For a new product, the next step is the `discover-product` skill.
+6. **Commit.** Suggest committing everything, including `.fonderie.json` and the installed skills, and pushing it. If the repository is not on GitHub yet, it must be created and pushed before the next step.
+7. **Protect the default branch** (only if rulesets are on). Ask the user before doing it: it changes the repository's settings on GitHub, and afterwards nobody can push to the default branch directly, only through pull requests. If they agree, run from the repository root:
+
+    ```sh
+    node <this skill's folder>/scripts/rulesets.mjs apply
+    ```
+
+    It uses the user's own GitHub CLI (`gh`), signed in with admin rights on the repository; if `gh` is missing or signed out, say so and stop this step. It creates or updates one ruleset per file in `.github/rulesets/` and lists rulesets that exist on GitHub but in no file, without touching them. From then on, Fonderie's CI checks after each merge that GitHub still matches the files.
+8. **Finish.** Remind the user that Renovate needs its GitHub app, installed once on their account (https://github.com/apps/renovate), to act on `renovate.json`. For a new product, the next step is the `discover-product` skill.
 
 ## Rules
 

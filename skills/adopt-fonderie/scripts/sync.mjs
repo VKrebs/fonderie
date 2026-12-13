@@ -3,7 +3,7 @@
 // Run it from the repository root, or pass --target. Node 18 or later, no dependencies.
 //
 //   node sync.mjs --name "My product" [--description "..."] [--visibility public|private]
-//                 [--agents claude-code,codex] [--fonderie-ref main] [--target .] [--check]
+//                 [--agents claude-code,codex] [--fonderie-ref main] [--rulesets true|false] [--target .] [--check]
 //
 // Answers are stored in .fonderie.json, so later runs need no arguments.
 // --check writes nothing and exits with code 1 if any managed file is out of date.
@@ -24,6 +24,8 @@ const MANAGED = [
   ['github/workflows/fonderie.yml', '.github/workflows/fonderie.yml'],
   ['docs/adr/adr-template.md', 'docs/adr/adr-template.md'],
 ];
+// Only when rulesets are on: the default branch's protection, as code. Applied by rulesets.mjs, never by this script.
+const RULESETS = [['github/rulesets/fonderie-main.json', '.github/rulesets/fonderie-main.json']];
 // Only for Claude Code: the reviewer subagents (adapter of the peer-review skill), and CLAUDE.md as a starter.
 const CLAUDE_CODE = [
   ['claude/agents/security-reviewer.md', '.claude/agents/security-reviewer.md'],
@@ -63,6 +65,7 @@ const { values: args } = parseArgs({
     visibility: { type: 'string' },
     agents: { type: 'string' },
     'fonderie-ref': { type: 'string' },
+    rulesets: { type: 'string' },
     check: { type: 'boolean', default: false },
   },
 });
@@ -76,7 +79,9 @@ const config = {
   visibility: args.visibility ?? saved.visibility ?? 'public',
   agents: args.agents ? args.agents.split(',').map((a) => a.trim()).filter(Boolean) : saved.agents ?? ['claude-code'],
   fonderieRef: args['fonderie-ref'] ?? saved.fonderieRef ?? 'main',
+  rulesets: args.rulesets === undefined ? saved.rulesets ?? true : args.rulesets === 'true',
 };
+if (args.rulesets !== undefined && !['true', 'false'].includes(args.rulesets)) fail('--rulesets must be true or false.');
 if (!config.name) fail('--name is required on the first run.');
 if (!['public', 'private'].includes(config.visibility)) fail('--visibility must be public or private.');
 const unknown = config.agents.filter((a) => !AGENTS.includes(a));
@@ -124,6 +129,7 @@ function withBlock(existing, block) {
 }
 
 for (const [from, to] of MANAGED) write(to, asset(from), 'updated');
+if (config.rulesets) for (const [from, to] of RULESETS) write(to, asset(from), 'updated');
 if (config.agents.includes('claude-code')) for (const [from, to] of CLAUDE_CODE) write(to, asset(from), 'updated');
 
 for (const [blockAsset, file, headAsset] of BLOCKS) {

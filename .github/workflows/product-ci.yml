@@ -1,6 +1,7 @@
 # Fonderie's reusable CI, called by every product (and by Fonderie itself in canary mode).
 # It is stack-agnostic (ADR-0001): it installs the tools the product declares in mise.toml,
 # then runs the product's `just ci` recipe, the same command as on a developer machine.
+# On the default branch it also checks that GitHub's rulesets still match .github/rulesets/.
 #
 # Actions are referenced by tag for now; pinning them to commit SHAs comes with Renovate.
 name: Product CI (Fonderie)
@@ -53,3 +54,39 @@ jobs:
           persist-credentials: false
       - name: Scan the whole Git history
         run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest git /repo --redact --verbose
+
+  rulesets:
+    # Only after a merge: a pull request that changes a ruleset file is applied once merged.
+    name: Rulesets · drift
+    if: ${{ !inputs.canary && github.event_name == 'push' && github.ref_name == github.event.repository.default_branch }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Find the rulesets and Fonderie's version
+        id: product
+        run: |
+          if ! ls .github/rulesets/*.json > /dev/null 2>&1; then
+            echo "No .github/rulesets/: nothing to check."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          ref=$(jq -r '.fonderieRef // "main"' .fonderie.json 2> /dev/null || echo main)
+          if [[ ! "$ref" =~ ^[A-Za-z0-9._/-]+$ ]]; then echo "Invalid fonderieRef in .fonderie.json"; exit 1; fi
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+      - name: Get Fonderie's scripts
+        if: steps.product.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: vkrebs/fonderie
+          ref: ${{ steps.product.outputs.ref }}
+          path: .fonderie
+          persist-credentials: false
+      - name: Compare GitHub's rulesets with .github/rulesets
+        if: steps.product.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .fonderie/skills/adopt-fonderie/scripts/rulesets.mjs check --repo "$GITHUB_REPOSITORY"
