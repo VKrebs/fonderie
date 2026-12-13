@@ -5,8 +5,10 @@ Works the same for a new repository and for an existing one.
 1. Install Fonderie's skills for your agents (here Claude Code):
 
    ```sh
-   npx skills@latest add vkrebs/fonderie --skill '*' -a claude-code
+   npx skills@latest add vkrebs/fonderie --skill "*" -a claude-code
    ```
+
+   Keep the double quotes around `*`: they work in PowerShell, the Windows command prompt and Unix shells, whereas single quotes are passed literally by the Windows command prompt.
 
    The skills CLI collects anonymous usage data; set `DO_NOT_TRACK=1` to turn it off.
 
