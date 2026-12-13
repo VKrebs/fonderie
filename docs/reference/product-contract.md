@@ -19,7 +19,7 @@ The reusable workflow installs mise, runs `mise install`, then `mise exec -- jus
 | --- | --- | --- |
 | `name` | Product name | required |
 | `description` | One sentence describing the product | empty |
-| `visibility` | Intended repository visibility on GitHub: `public` or `private`. Informational for now: it guides the repository creation | `public` |
+| `visibility` | Intended repository visibility on GitHub: `public` or `private`. Used when `adopt-fonderie` creates the repository on GitHub | `public` |
 | `agents` | Agents the skills are installed for: `claude-code`, `codex`, `cursor`, `github-copilot`, `opencode` | `claude-code` |
 | `fonderieRef` | Fonderie version whose workflow the product calls | `main` (until v1) |
 | `rulesets` | Install Fonderie's ruleset for the default branch (`.github/rulesets/fonderie-main.json`). Rulesets on private repositories need a paid GitHub plan | `true` |
