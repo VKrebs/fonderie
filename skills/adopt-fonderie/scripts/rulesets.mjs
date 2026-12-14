@@ -12,7 +12,7 @@
 // Tests import run(), which takes the same arguments and returns the exit code; they can replace gh and fetch.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -28,8 +28,6 @@ const USAGE = 'usage: rulesets.mjs apply|check [--dir <dir>] [--repo owner/name]
 
 function loadFiles(dir, shownDir, command) {
   if (!existsSync(dir)) fail(`${shownDir} does not exist: there is no ruleset to ${command}.`);
-  // Stryker disable next-line MethodExpression: sorting keeps the output stable where a file system lists files
-  // unsorted; the ones tests run on already list them sorted, so no test can tell.
   const sets = readdirSync(dir)
     .filter((file) => file.endsWith('.json'))
     .sort()
@@ -56,8 +54,6 @@ function repoFromGit(cwd) {
 // Arrays of objects are matched by key (rules by type, status checks by context, bypass actors by actor),
 // so their order does not matter. Keys GitHub adds that the file does not set are ignored.
 function keyOf(item) {
-  // Stryker disable next-line ConditionalExpression,LogicalOperator: strings and numbers have no key either way, and
-  // GitHub puts no null in a list.
   if (item === null || typeof item !== 'object') return undefined;
   if (item.type !== undefined) return `type:${item.type}`;
   if (item.context !== undefined) return `context:${item.context}`;
@@ -181,7 +177,8 @@ async function check({ args, sets, cwd, env, fetch, stdout, stderr }) {
   return 1;
 }
 
-// Stryker disable all: the real GitHub CLI, which the tests of apply replace.
+// Stryker disable all: the real GitHub CLI, which the tests of apply replace with a fake one; the folder (cwd) and the
+// streams (stdio) given to it are therefore not tested.
 function ghCli(cwd) {
   return (ghArgs, input) =>
     execFileSync('gh', ghArgs, { cwd, input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'inherit'] });
@@ -223,5 +220,8 @@ export async function run(
 
 // Run from the command line, not when imported. import.meta.main needs Node 22.18 or later.
 // Stryker disable all: the command line runs in another process, tested by tests/cli.test.mjs.
-const main = import.meta.main ?? resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url);
+// Older Node: compare real paths, so a symlink or a differently cased path still runs the script.
+const main =
+  import.meta.main ??
+  (process.argv[1] !== undefined && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)));
 if (main) process.exitCode = await run(process.argv.slice(2));

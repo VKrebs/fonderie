@@ -433,6 +433,15 @@ describe('apply', () => {
     );
   });
 
+  test('handles the files in the order of their names, whatever order the folder lists them in', async () => {
+    for (const name of ['zeta', 'mid', 'alpha']) putRuleset(`${name}.json`, { name });
+    const result = await rulesets(['apply'], { gh: fakeGh([]).gh });
+    assert.equal(
+      result.stdout,
+      'created        alpha (alpha.json)\ncreated        mid (mid.json)\ncreated        zeta (zeta.json)\n',
+    );
+  });
+
   test('stops when gh is not signed in', async () => {
     putRuleset('fonderie-main.json', MAIN);
     const fake = fakeGh([], { signedIn: false });

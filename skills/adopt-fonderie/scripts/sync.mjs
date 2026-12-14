@@ -9,7 +9,7 @@
 // --check writes nothing and exits with code 1 if any managed file is out of date.
 // Tests import run(), which takes the same arguments and returns the exit code.
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -129,7 +129,6 @@ function withBlock(existing, block, spec) {
   // No block yet: insert it after the first title, or at the top. The rest of the file is left as is.
   const lines = existing.split('\n');
   const title = lines.findIndex((line) => line.startsWith('# '));
-  // Stryker disable next-line ConditionalExpression: without a title, title + 1 is 0 as well.
   const at = title === -1 ? 0 : title + 1;
   const before = lines.slice(0, at).join('\n').replace(/\n+$/, '');
   const after = lines.slice(at).join('\n').replace(/^\n+/, '');
@@ -262,5 +261,8 @@ export function run(argv, { stdout = process.stdout, stderr = process.stderr } =
 
 // Run from the command line, not when imported. import.meta.main needs Node 22.18 or later.
 // Stryker disable all: the command line runs in another process, tested by tests/cli.test.mjs.
-const main = import.meta.main ?? resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url);
+// Older Node: compare real paths, so a symlink or a differently cased path still runs the script.
+const main =
+  import.meta.main ??
+  (process.argv[1] !== undefined && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)));
 if (main) process.exitCode = run(process.argv.slice(2));
