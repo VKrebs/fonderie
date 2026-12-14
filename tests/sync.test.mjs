@@ -545,6 +545,18 @@ describe('Requirement: Adoption makes `just ci` run the quality gates', () => {
     assert.equal(read('justfile'), before);
     assert.match(before, CI_RECIPE);
   });
+
+  test('An update keeps the gate settings', () => {
+    sync('--name', 'Example product');
+    const settings = JSON.parse(read('.fonderie.json'));
+    const skippedGates = { mutation: 'documentation only, no code' };
+    put('.fonderie.json', JSON.stringify({ ...settings, mutationMinimum: 80, skippedGates }));
+    const run = sync();
+    assert.equal(run.status, 0, run.stderr);
+    const saved = JSON.parse(read('.fonderie.json'));
+    assert.equal(saved.mutationMinimum, 80);
+    assert.deepEqual(saved.skippedGates, skippedGates);
+  });
 });
 
 describe("Requirement: An update stops at a product's own `ci` recipe", () => {

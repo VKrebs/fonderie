@@ -23,6 +23,12 @@ Adopting or updating Fonderie SHALL install the gate runner and a managed block 
 - **WHEN** the maintainer updates Fonderie to the same version
 - **THEN** the justfile is unchanged
 
+#### Scenario: An update keeps the gate settings
+
+- **GIVEN** a product whose `.fonderie.json` has `"mutationMinimum": 80` and `"skippedGates": { "mutation": "documentation only, no code" }`
+- **WHEN** the maintainer updates Fonderie
+- **THEN** `.fonderie.json` still has `"mutationMinimum": 80` and the same `skippedGates`
+
 ### Requirement: An update stops at a product's own `ci` recipe
 
 When the product's justfile has a `ci` recipe outside Fonderie's block, adopting or updating Fonderie SHALL stop without changing any file, with a message naming the gate recipes to create.
