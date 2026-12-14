@@ -159,6 +159,15 @@ describe('gates.mjs with the real just', { timeout: 60_000 }, () => {
     assert.doesNotMatch(result.stderr, /`install` recipe/);
   });
 
+  test('reports a justfile just cannot read', () => {
+    product(RECIPES);
+    writeFileSync(join(repo, 'justfile'), 'install:\n    node tool.mjs log install\n~~~\n');
+    const result = gates();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /^fonderie: just cannot read the justfile: .+/m);
+    assert.doesNotMatch(result.stderr, /recipe to the justfile/);
+  });
+
   test('gives the changed files to the mutation recipe', () => {
     const git = (...args) => spawnSync('git', args, { cwd: repo, encoding: 'utf8' });
     git('init', '--quiet', '--initial-branch=main');

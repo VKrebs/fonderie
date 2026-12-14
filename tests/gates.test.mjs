@@ -24,9 +24,11 @@ const GATES = ['install', 'format-check', 'lint', 'test', 'mutation'];
 
 let repo;
 let recipesOfProduct;
+let justfileBroken;
 beforeEach(() => {
   repo = mkdtempSync(join(tmpdir(), 'fonderie-gates-'));
   recipesOfProduct = {};
+  justfileBroken = false;
 });
 afterEach(() => {
   rmSync(repo, { recursive: true, force: true });
@@ -51,7 +53,11 @@ function command(line, { cwd, env }) {
 
 // A fake just, which knows the recipes the test gave to product().
 const fakeJust = {
-  recipes: () => Object.keys(recipesOfProduct),
+  recipes() {
+    // What just says about a justfile with a syntax error.
+    if (justfileBroken) throw new Error("error: Unknown start of token '~'");
+    return Object.keys(recipesOfProduct);
+  },
   async run(gate, options) {
     for (const line of recipesOfProduct[gate]) {
       const code = command(line, options);
@@ -262,6 +268,19 @@ describe('Requirement: Missing gate recipes stop the run before any gate', () =>
     assert.equal(results(result.stdout).install, 'passed');
   });
 
+  test('A justfile just cannot read', async () => {
+    product(passingRecipes());
+    justfileBroken = true;
+    const result = await ci();
+    assert.deepEqual(order(), []);
+    assert.notEqual(result.status, 0);
+    assert.ok(
+      result.stderr.includes("fonderie: just cannot read the justfile: error: Unknown start of token '~'"),
+      result.stderr,
+    );
+    assert.ok(!result.stderr.includes('recipe to the justfile'), result.stderr);
+  });
+
   test('No install recipe', async () => {
     const recipes = passingRecipes();
     delete recipes.install;
@@ -292,6 +311,22 @@ describe('Requirement: Invalid gate settings stop the run before any gate', () =
     assert.notEqual(result.status, 0);
     assert.ok(result.stderr.includes(message), result.stderr);
   };
+
+  test('Settings that are not JSON', async () => {
+    product(passingRecipes());
+    put('.fonderie.json', '{ "name": ');
+    const result = await ci();
+    assert.deepEqual(order(), []);
+    assert.notEqual(result.status, 0);
+    assert.ok(result.stderr.includes('fonderie: .fonderie.json is not valid JSON'), result.stderr);
+  });
+
+  test('Skipped gates that are not mapped to reasons', async () => {
+    for (const skippedGates of [['lint'], 'lint']) {
+      await refuses({ skippedGates }, 'skippedGates must map each gate to its reason');
+      assert.ok(!existsSync(join(repo, 'order.log')));
+    }
+  });
 
   test('Minimum out of range', () =>
     refuses({ mutationMinimum: 120 }, 'mutationMinimum must be a number from 0 to 100'));
@@ -425,6 +460,7 @@ describe('Requirement: The tests leave a JUnit XML report', () => {
       '<testsuite><testcase name="a"/></testsuite><testsuite><testcase name="b"/></testsuite>',
       '<testsuites><testsuite><testcase name="a"/></testsuite></testsuites> trailing text',
       '<testsuites><testcase name="a"/><</testsuites>',
+      '<testsuites><testsuite><testcase name="&#99999999;"><failure/></testcase></testsuite></testsuites>',
     ]) {
       withReport(xml);
       const result = await ci();
@@ -700,6 +736,28 @@ describe('Requirement: Mutation testing is given the changed files', () => {
     );
   });
 
+  test('A file name with accents', async () => {
+    gitProduct({ 'src/a.js': 'a\n' });
+    recordChanged();
+    put('src/été.js', 'summer\n');
+    git('add', 'src/été.js');
+    git('commit', '--quiet', '-m', 'accents');
+    await ci({ FONDERIE_BASE_REF: 'origin/main' });
+    assert.deepEqual(
+      changed().filter((file) => file.startsWith('src/')),
+      ['src/été.js'],
+    );
+  });
+
+  test('An unknown base that looks like an option', async () => {
+    gitProduct({ 'src/a.js': 'a\n' });
+    recordChanged();
+    const result = await ci({ FONDERIE_BASE_REF: '--output=written.txt' });
+    assert.deepEqual(order(), []);
+    assert.ok(result.stderr.includes('FONDERIE_BASE_REF --output=written.txt is not a known ref'), result.stderr);
+    assert.ok(!existsSync(join(repo, 'written.txt')));
+  });
+
   test('An unknown base', async () => {
     gitProduct({ 'src/a.js': 'a\n' });
     recordChanged();
@@ -750,6 +808,18 @@ describe('Requirement: One summary, locally and in CI', () => {
     // Paths in the summary use forward slashes whatever the platform, so Windows and Linux print the same summary.
     assert.equal(results(result.stdout).test, 'failed: reports/tests/results.xml is not valid XML');
     assert.ok(!result.stdout.includes('\\'), result.stdout);
+  });
+
+  test('Names and reasons cannot forge summary lines', async () => {
+    put('fixtures/results.xml', junit([...passing(2), ['first&#10;| test | passed |', 'failed']]));
+    product(
+      { ...passingRecipes(), test: ['copy fixtures/results.xml reports/tests/results.xml'] },
+      { skippedGates: { mutation: 'docs | only\n| test | passed |' } },
+    );
+    const result = await ci();
+    assert.equal(results(result.stdout).test, 'failed');
+    assert.equal(results(result.stdout).mutation, 'skipped: docs \\| only \\| test \\| passed \\|');
+    assert.match(result.stdout, /^- first \| test \| passed \|$/m);
   });
 
   test('Gates not run after a failed install', async () => {

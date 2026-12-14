@@ -62,7 +62,7 @@ When the `install` recipe fails, no other gate SHALL run, and `just ci` SHALL fa
 
 ### Requirement: Missing gate recipes stop the run before any gate
 
-Before running any gate, `just ci` SHALL check that every gate that is not skipped has a recipe in the justfile. When some are missing, it SHALL run no gate and fail with one message per missing recipe.
+Before running any gate, `just ci` SHALL check that every gate that is not skipped has a recipe in the justfile. When some are missing, it SHALL run no gate and fail with one message per missing recipe. When just cannot read the justfile, it SHALL run no gate and fail with just's error.
 
 #### Scenario: No lint recipe
 
@@ -85,6 +85,13 @@ Before running any gate, `just ci` SHALL check that every gate that is not skipp
 - **THEN** no message asks for a `mutation` recipe
 - **AND** `just ci` exits with code 0
 
+#### Scenario: A justfile just cannot read
+
+- **GIVEN** a product whose justfile has a syntax error
+- **WHEN** the maintainer runs `just ci`
+- **THEN** no gate runs
+- **AND** `just ci` fails with "just cannot read the justfile:" followed by just's error, and asks for no recipe
+
 #### Scenario: No install recipe
 
 - **GIVEN** a product whose justfile has every gate recipe but `install`
@@ -106,7 +113,21 @@ A gate listed under `skippedGates` in `.fonderie.json`, with its reason, SHALL n
 
 ### Requirement: Invalid gate settings stop the run before any gate
 
-`just ci` SHALL refuse to run any gate, with a message naming the setting, when `mutationMinimum` is not a number from 0 to 100, when `skippedGates` names a gate other than `format-check`, `lint`, `test` or `mutation`, or when a skipped gate's reason is empty.
+`just ci` SHALL refuse to run any gate, with a message naming the problem, when `.fonderie.json` is not valid JSON, when `mutationMinimum` is not a number from 0 to 100, when `skippedGates` does not map gates to reasons, names a gate other than `format-check`, `lint`, `test` or `mutation`, or gives an empty reason.
+
+#### Scenario: Settings that are not JSON
+
+- **GIVEN** a product whose `.fonderie.json` contains `{ "name": `
+- **WHEN** the maintainer runs `just ci`
+- **THEN** no gate runs
+- **AND** `just ci` fails with ".fonderie.json is not valid JSON"
+
+#### Scenario: Skipped gates that are not mapped to reasons
+
+- **GIVEN** a product whose `.fonderie.json` has `"skippedGates": ["lint"]`
+- **WHEN** the maintainer runs `just ci`
+- **THEN** no gate runs
+- **AND** `just ci` fails with "skippedGates must map each gate to its reason"
 
 #### Scenario: Minimum out of range
 
