@@ -1,4 +1,4 @@
-# Managed by Fonderie (adopt-fonderie): replaced on every update, do not edit (ADR-0004).
+# Managed by Fonderie (adopt-fonderie): replaced on every update, do not edit (ADR-0002).
 # Fonderie's CI for this product, stack-agnostic (ADR-0001): it installs the tools the product declares
 # in mise.toml, then runs the product's `just ci` recipe, the same command as on a developer machine.
 # `just ci` gets the full history, FONDERIE_BASE_REF and a .cache/ folder kept between runs, and

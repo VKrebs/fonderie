@@ -65,5 +65,5 @@ Formatting and everything else a tool can check is enforced by the stack's forma
 - **Fonderie's own rulesets**: `.github/rulesets/fonderie-main.json` is installed like in any product; `.github/rulesets/fonderie-self.json` adds the canary checks. A maintainer applies them with `node skills/adopt-fonderie/scripts/rulesets.mjs apply` after merging a change to either file.
 - **The canary** installs Fonderie into an empty repository, checks that a second run changes nothing, then runs the product CI on it. Locally: `just canary`.
 - **Documentation** follows Diátaxis (`docs/README.md`).
-- **Respect ADR-0004**: everything Fonderie shares, the CI included, is installed by `adopt-fonderie` (skills, managed files and blocks), never copied by hand.
+- **Respect ADR-0002**: everything Fonderie shares, the CI included, is installed by `adopt-fonderie` (skills, managed files and blocks), never copied by hand.
 - **The installed CI** is `skills/adopt-fonderie/assets/github/workflows/fonderie.yml`. The canary (`ci.yml`) runs it on an example product, and Fonderie's own `fonderie.yml` is an installed copy. Its actions are pinned to commits; Renovate updates them in the asset, then `just adopt-self` refreshes the copy.

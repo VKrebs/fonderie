@@ -4,6 +4,7 @@ The documentation follows [Diátaxis](https://diataxis.fr/): four kinds of pages
 
 | Directory | For | Content |
 | --- | --- | --- |
+| `product/` | Knowing what Fonderie is for | Vision (problem, users, scope, constraints) and glossary |
 | `tutorials/` | Learning by doing | Take a first feature end to end |
 | `how-to/` | Completing a specific task | Adopt Fonderie in a repository, update it |
 | `reference/` | Looking up exact information | Product contract, settings, installed files, sync script |
