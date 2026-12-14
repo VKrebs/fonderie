@@ -26,6 +26,23 @@ A change with no behaviour a user could observe (tooling, CI, dependency updates
 - Decisions that are expensive to reverse get an ADR in `docs/adr/` (MADR 4.0.0), written in the pull request that makes them.
 - Documentation is updated in the same pull request as the change it describes.
 
+## Quality gates
+
+`just ci` runs the product's quality gates, the same locally and in CI, and fails until they all exist and pass. The justfile declares one recipe per gate, with the commands of the product's stack; Fonderie's block in the justfile defines `ci`.
+
+| Recipe | Runs | Leaves |
+| --- | --- | --- |
+| `install` | Installs the dependencies from the lockfile without updating it (CI only runs `mise install` before) | |
+| `format-check` | Fails when a file is not formatted | |
+| `lint` | The linters | |
+| `test` | The tests | A JUnit XML report in `reports/tests/` |
+| `mutation` | Mutation testing, on the files listed in the file `FONDERIE_CHANGED_FILES` names when it is set | A mutation-testing report at `reports/mutation/mutation.json` |
+| `checks` | Optional: any other check (a build, type checking) | |
+
+- Every gate runs even when another fails, except after a failed `install`; a summary lists each gate, the test counts and the mutation score.
+- The mutation score of the changed code must reach `mutationMinimum` in `.fonderie.json` (90 by default). A push to the default branch runs every mutant from an empty cache and reports the score without enforcing the minimum.
+- A gate is skipped only on purpose, with its reason, under `skippedGates` in `.fonderie.json` (for example `{ "mutation": "documentation only, no code" }`); every summary shows it.
+
 ## Code
 
 Formatting and everything else a tool can check is enforced by the stack's formatter and linter, run by `just ci` from the product's first change. The rules below are what a tool cannot check. Conventions specific to this product go after this block.
@@ -41,7 +58,7 @@ Formatting and everything else a tool can check is enforced by the stack's forma
 
 - Every scenario is covered by an automated test that runs in `just ci`.
 - Integration tests use real dependencies (for example a database started by Testcontainers), not mocks.
-- Once the product has code, `just ci` also runs mutation testing with a minimum score, so a test suite that would miss a broken behaviour fails the CI. Where the tool supports it, it mutates only what changed since `FONDERIE_BASE_REF`, or keeps its incremental state in `.cache/`; it writes its report to `reports/`, which CI publishes with the run.
+- Mutation testing has a minimum score, so a test suite that would miss a broken behaviour fails the CI. It stays fast: it mutates only the changed files, runs each mutant against the tests that cover it where the tool supports it, and keeps its incremental state in `.cache/`. Its reports go to `reports/`, which CI publishes with the run.
 - A surviving mutant is fixed with a test of behaviour the specification already requires. A mutant that changes nothing anyone relies on (an equivalent mutant, log or diagnostic text) is excluded where it occurs, with a comment giving the reason. Never add a requirement or rewrite code only to kill a mutant.
 - When the product stores data, schema migrations stay compatible with the previous version of the code (expand/contract): add, migrate, then remove in a later release. Never drop or rename something in use directly, and never roll back by reverting a migration.
 
