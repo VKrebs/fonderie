@@ -9,12 +9,12 @@
 
 - [x] 2.1 Write the tests of the `adoption` scenarios in `tests/sync.test.mjs` (block defining `ci`, runner installed at `.fonderie/gates.mjs`, own `ci` recipe stopping the update with no file changed, no `skippedGates` written, Fonderie's own block holding `ci` without `update-fonderie`), stop for approval, and verify they fail
 - [x] 2.2 Update `sync.mjs`, the justfile block and the starter justfile (gate recipes described, no `ci`) until those tests pass; remove the "no `ci` recipe" contract warning and its test
-- [ ] 2.3 Update the installed CI: `FONDERIE_FULL_RUN` and no cache restore on a push to the default branch (separate restore and save steps), and verify with `just canary` and on the pull request's CI
+- [x] 2.3 Update the installed CI: `FONDERIE_FULL_RUN` and no cache restore on a push to the default branch (separate restore and save steps), and verify with `just canary` and on the pull request's CI
 
 ## 3. Fonderie follows the contract
 
 - [x] 3.1 Split Fonderie's `ci` recipe into `install`, `format-check`, `lint`, `test` (JUnit report), `mutation` (JSON report, changed scripts only, a report with no mutants when none changed) and `checks`; set `mutationMinimum` to 90; verify `just ci` passes locally and its summary lists every gate
-- [ ] 3.2 Give the canary's example product minimal gate recipes and verify `just canary` and the Canary job pass
+- [x] 3.2 Give the canary's example product minimal gate recipes and verify `just canary` and the Canary job pass
 
 ## 4. Documentation and skills
 
@@ -24,7 +24,7 @@
 
 ## 5. Integration
 
-- [ ] 5.1 Run `just ci` and `just canary` on a clean clone, and check on the pull request's CI that the job summary shows the gate table
+- [x] 5.1 Run `just ci` and `just canary` on a clean clone, and check on the pull request's CI that the job summary shows the gate table
 
 ## Workflow follow-up
 
