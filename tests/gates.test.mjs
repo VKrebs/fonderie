@@ -1,9 +1,19 @@
-// The quality-gates specification: each test is named after its scenario. The runner runs real `just` recipes in a
-// throwaway product; the recipes call a small fixture script (gate.mjs) that logs the gate, copies a prepared report
-// into reports/, records the changed files, or exits with a given code.
+// The quality-gates specification: each test is named after its scenario. The runner runs in the test process, in a
+// throwaway product, with a fake just: each recipe is a list of commands that log the gate, copy a prepared report
+// into reports/, record the changed files the recipe receives, or exit with a given code. tests/cli.test.mjs runs the
+// runner with the real just.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'vitest';
@@ -13,27 +23,43 @@ import { output } from './output.mjs';
 const GATES = ['install', 'format-check', 'lint', 'test', 'mutation'];
 
 let repo;
+let recipesOfProduct;
 beforeEach(() => {
   repo = mkdtempSync(join(tmpdir(), 'fonderie-gates-'));
-  writeFileSync(join(repo, 'gate.mjs'), GATE_TOOL);
+  recipesOfProduct = {};
 });
 afterEach(() => {
   rmSync(repo, { recursive: true, force: true });
 });
 
-// The fixture script the recipes call: `node gate.mjs <action> [args]`.
-const GATE_TOOL = `
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
-const [action, ...args] = process.argv.slice(2);
-if (action === 'log') appendFileSync('order.log', args[0] + '\\n');
-if (action === 'exit') process.exit(Number(args[0]));
-if (action === 'copy') { mkdirSync(dirname(args[1]), { recursive: true }); copyFileSync(args[0], args[1]); }
-if (action === 'changed') {
-  const list = process.env.FONDERIE_CHANGED_FILES;
-  writeFileSync('changed.txt', list === undefined ? 'UNSET' : readFileSync(list, 'utf8'));
+// One command of a fake recipe: `log <gate>`, `copy <from> <to>`, `changed` or `exit <code>`. Returns the exit code
+// that ends the recipe, if any.
+function command(line, { cwd, env }) {
+  const [action, ...args] = line.split(' ');
+  if (action === 'log') appendFileSync(join(cwd, 'order.log'), `${args[0]}\n`);
+  if (action === 'copy') {
+    mkdirSync(dirname(join(cwd, args[1])), { recursive: true });
+    copyFileSync(join(cwd, args[0]), join(cwd, args[1]));
+  }
+  if (action === 'changed') {
+    const list = env.FONDERIE_CHANGED_FILES;
+    writeFileSync(join(cwd, 'changed.txt'), list === undefined ? 'UNSET' : readFileSync(list, 'utf8'));
+  }
+  if (action === 'exit') return Number(args[0]);
+  return undefined;
 }
-`;
+
+// A fake just, which knows the recipes the test gave to product().
+const fakeJust = {
+  recipes: () => Object.keys(recipesOfProduct),
+  async run(gate, options) {
+    for (const line of recipesOfProduct[gate]) {
+      const code = command(line, options);
+      if (code !== undefined) return code;
+    }
+    return 0;
+  },
+};
 
 const put = (file, content) => {
   mkdirSync(dirname(join(repo, file)), { recursive: true });
@@ -82,7 +108,7 @@ function mutationReport(counts) {
   });
 }
 
-// The recipes of a product whose gates all pass, with valid evidence. Each recipe is a list of `gate.mjs` commands.
+// The recipes of a product whose gates all pass, with valid evidence. Each recipe is a list of commands.
 function passingRecipes() {
   put('fixtures/junit.xml', junit(passing(3)));
   put('fixtures/mutation.json', mutationReport({ Killed: 9, Survived: 1 }));
@@ -96,11 +122,7 @@ function passingRecipes() {
 }
 
 function product(recipes, settings) {
-  const lines = ['set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]', ''];
-  for (const [name, commands] of Object.entries(recipes)) {
-    lines.push(`${name}:`, ...commands.map((command) => `    node gate.mjs ${command}`), '');
-  }
-  put('justfile', lines.join('\n'));
+  recipesOfProduct = recipes;
   if (settings) put('.fonderie.json', JSON.stringify({ name: 'Example product', ...settings }));
 }
 
@@ -111,7 +133,7 @@ async function ci(env = {}) {
   const stdout = output();
   const stderr = output();
   const base = Object.fromEntries(Object.entries(process.env).filter(([key]) => !CI_VARIABLES.includes(key)));
-  const status = await run([], { cwd: repo, env: { ...base, ...env }, stdout, stderr });
+  const status = await run([], { cwd: repo, env: { ...base, ...env }, stdout, stderr, just: fakeJust });
   return { status, stdout: stdout.text, stderr: stderr.text };
 }
 
