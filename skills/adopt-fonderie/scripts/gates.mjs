@@ -40,6 +40,7 @@ const UNDETECTED = ['Survived', 'NoCoverage'];
 // The settings of .fonderie.json this script uses, or the problems that stop the run.
 function readSettings(cwd, problems) {
   const path = join(cwd, '.fonderie.json');
+  // Stryker disable next-line StringLiteral: JSON.parse reads the file the same as bytes or as text.
   const saved = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {};
   const minimum = saved.mutationMinimum ?? DEFAULT_MINIMUM;
   if (typeof minimum !== 'number' || !(minimum >= 0 && minimum <= 100)) {
@@ -279,6 +280,8 @@ export async function run(
       results.set(gate, 'not run');
       continue;
     }
+    // Stryker disable next-line ObjectLiteral: only the real just uses the rest of the environment (PATH, for example);
+    // tests/cli.test.mjs runs the runner with it in another process.
     const gateEnv = { ...env };
     delete gateEnv.FONDERIE_CHANGED_FILES;
     if (gate === 'mutation' && base !== undefined) gateEnv.FONDERIE_CHANGED_FILES = writeChangedFiles(cwd, base);
