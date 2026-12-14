@@ -1,6 +1,6 @@
-# Take a first feature end to end
+# Take a first change end to end
 
-This tutorial takes a small feature from an OpenSpec proposal to `main`: written by an agent, reviewed by both reviewer agents, with green CI. Each step uses a Fonderie skill.
+This tutorial takes a small change from an OpenSpec proposal to `main`: written by an agent, reviewed by both reviewer agents, with green CI. Each step uses a Fonderie skill.
 
 ## Before you start
 

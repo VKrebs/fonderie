@@ -12,7 +12,8 @@ One term per concept. Specifications, tests, code, documentation and reviews use
 | **Reviewer** | An agent with a fresh, read-only context that reviews a branch through one lens (security or quality). It advises and never blocks a merge | reviewer bot, AI review |
 | **Skill** | Instructions for an agent, in the Agent Skills format, for one step of the workflow | prompt, command, recipe |
 | **Adapter** | A file specific to one agent that connects it to Fonderie's neutral contract, such as a Claude Code subagent definition | plugin, integration |
-| **Adopt** | Bring Fonderie into a repository for the first time, which makes it a product | install, onboard, bootstrap |
+| **Adopt** | Bring Fonderie into a repository for the first time, which makes it a product | onboard, bootstrap |
+| **Install** | Write what Fonderie shares (skills, the installed CI, conventions) into a product, when it adopts or updates Fonderie | copy, scaffold |
 | **Update** | Bring a product to a newer release of Fonderie, through one pull request | upgrade, sync, refresh |
 | **Release** | A versioned edition of Fonderie that a product adopts or updates to | version, tag, edition |
 | **Product contract** | All Fonderie knows about a product: its tools, declared with exact versions, and a `just ci` recipe that runs every check | interface, integration |

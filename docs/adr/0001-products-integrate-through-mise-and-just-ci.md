@@ -23,7 +23,7 @@ Chosen option: "A stack-agnostic product contract" built on `mise.toml` and `jus
 
 The product contract:
 
-* The product declares its tools in `mise.toml` with exact versions (`node = "26.15.0"`, not `node = "26"`), plus any native toolchain file of its ecosystem (for example `rust-toolchain.toml`).
+* The product declares its tools in `mise.toml`, `just` among them, with exact versions (`node = "26.15.0"`, not `node = "26"`), plus any native toolchain file of its ecosystem (for example `rust-toolchain.toml`). Exact versions are a convention kept by review and Renovate, not checked by a script.
 * The product exposes a `justfile` with a `ci` recipe that runs every check.
 
 New contract points (container image, telemetry, deployment manifest) are added by later ADRs, when Fonderie starts using them.
