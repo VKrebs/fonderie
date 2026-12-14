@@ -1,5 +1,4 @@
-# Update Fonderie's and OpenSpec's skills, then ask your agent to run the adopt-fonderie skill.
-update-fonderie:
-    npx --yes skills@1 update
-    npx --yes @fission-ai/openspec@2 update
-    @echo "Now ask your agent to run the adopt-fonderie skill to refresh Fonderie's managed files."
+# Every quality gate of this product, the same locally and in CI (Fonderie ADR-0001): runs the recipes install,
+# format-check, lint, test and mutation (and checks, if any), checks their evidence and prints a summary.
+ci:
+    node .fonderie/gates.mjs

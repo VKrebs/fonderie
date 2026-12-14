@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, test } from 'vitest';
+import { run as runGates } from '../skills/adopt-fonderie/scripts/gates.mjs';
 import { run } from '../skills/adopt-fonderie/scripts/sync.mjs';
 import { output } from './output.mjs';
 
@@ -368,10 +369,10 @@ describe('an existing repository', () => {
   });
 
   test('gets the justfile block at the end of its justfile', () => {
-    put('justfile', 'ci:\n    cargo test\n\n\n');
+    put('justfile', 'test:\n    cargo test\n\n\n');
     sync('--name', 'Example product');
     const content = read('justfile');
-    assert.ok(content.startsWith(`ci:\n    cargo test\n\n${HASH_BEGIN}\n\n`));
+    assert.ok(content.startsWith(`test:\n    cargo test\n\n${HASH_BEGIN}\n\n`));
     assert.ok(content.endsWith('# fonderie:end\n'));
   });
 
@@ -383,11 +384,11 @@ describe('an existing repository', () => {
     ['update-fonderie:', '    npx skills@latest update', '    npx --yes @fission-ai/openspec@2 update', ECHO],
     ['update-fonderie:', '    npx --yes skills@1 update', '    npx --yes @fission-ai/openspec@2 update', ECHO],
   ];
-  const BLOCK_AT_END = `ci:\n    cargo test\n\n${HASH_BEGIN}`;
+  const BLOCK_AT_END = `test:\n    cargo test\n\n${HASH_BEGIN}`;
 
   test('loses the update recipe of an older Fonderie, replaced by the block', () => {
     for (const recipe of LEGACY_RECIPES) {
-      put('justfile', ['ci:', '    cargo test', '', COMMENT, ...recipe, ''].join('\n'));
+      put('justfile', ['test:', '    cargo test', '', COMMENT, ...recipe, ''].join('\n'));
       const run = sync('--name', 'Example product');
       assert.equal(run.status, 0, run.stderr);
       const content = read('justfile');
@@ -399,8 +400,8 @@ describe('an existing repository', () => {
   test('loses that recipe at the very end of the file, or with trailing spaces', () => {
     const [name, ...lines] = LEGACY_RECIPES[2];
     for (const justfile of [
-      ['ci:', '    cargo test', '', name, ...lines].join('\n'),
-      ['ci:', '    cargo test', '', `${name}  `, lines[0], '    ', lines[1], `${lines[2]} `, ''].join('\n'),
+      ['test:', '    cargo test', '', name, ...lines].join('\n'),
+      ['test:', '    cargo test', '', `${name}  `, lines[0], '    ', lines[1], `${lines[2]} `, ''].join('\n'),
     ]) {
       put('justfile', justfile);
       const run = sync('--name', 'Example product');
@@ -411,7 +412,7 @@ describe('an existing repository', () => {
   });
 
   test('keeps a recipe whose name only ends with update-fonderie', () => {
-    put('justfile', 'ci:\n    cargo test\n\npre-update-fonderie:\n    ./my-script.sh\n');
+    put('justfile', 'test:\n    cargo test\n\npre-update-fonderie:\n    ./my-script.sh\n');
     const run = sync('--name', 'Example product');
     assert.equal(run.status, 0, run.stderr);
     assert.match(read('justfile'), /^pre-update-fonderie:\n {4}\.\/my-script\.sh$/m);
@@ -421,7 +422,7 @@ describe('an existing repository', () => {
     'fonderie: justfile has its own update-fonderie recipe, which the Fonderie block now provides; rename or remove it.';
 
   test('is stopped by an update recipe of its own', () => {
-    put('justfile', 'ci:\n    cargo test\n\nupdate-fonderie:\n    ./my-script.sh\n');
+    put('justfile', 'test:\n    cargo test\n\nupdate-fonderie:\n    ./my-script.sh\n');
     const run = sync('--name', 'Example product');
     assert.equal(run.status, 2);
     assert.equal(run.stderr.trim(), OWN_RECIPE_ERROR);
@@ -433,7 +434,7 @@ describe('an existing repository', () => {
       [name, ...lines, '    ./my-script.sh'],
       [name, '    npx --yes skills@1 update --all', ...lines.slice(1)],
     ]) {
-      put('justfile', ['ci:', '    cargo test', '', ...changed, ''].join('\n'));
+      put('justfile', ['test:', '    cargo test', '', ...changed, ''].join('\n'));
       const run = sync('--name', 'Example product');
       assert.equal(run.status, 2);
       assert.equal(run.stderr.trim(), OWN_RECIPE_ERROR);
@@ -478,14 +479,6 @@ describe('an existing repository', () => {
     assert.ok(has('docs/adr/0001-inherit-fonderie-decisions.md'));
   });
 
-  test('is told that its justfile has no ci recipe', () => {
-    for (const justfile of ['test:\n    cargo test\n', 'test-ci:\n    cargo test\n\nci-fast:\n    cargo check\n']) {
-      put('justfile', justfile);
-      const run = sync('--name', 'Example product');
-      assert.match(run.stdout, /^contract {7}the justfile has no `ci` recipe\.$/m, justfile);
-    }
-  });
-
   test('gets a starter justfile and mise.toml when they are missing, so the contract is met', () => {
     const run = sync('--name', 'Example product');
     assert.ok(has('justfile') && has('mise.toml'));
@@ -493,23 +486,32 @@ describe('an existing repository', () => {
   });
 });
 
+// The ci recipe of Fonderie's justfile block.
+const CI_RECIPE = /^ci:\n {4}node \.fonderie\/gates\.mjs$/m;
+
 describe("Fonderie's own repository", () => {
   test('has no update recipe, takes no Fonderie commit, and keeps its marker', () => {
     put('.fonderie.json', JSON.stringify({ name: 'Fonderie', fonderieItself: true }));
     put('skills-lock.json', JSON.stringify({ skills: { 'adopt-fonderie': { commit: 'abc123' } } }));
-    put('justfile', 'ci:\n    echo ok\n');
+    put('justfile', 'test:\n    echo ok\n');
     sync();
-    assert.equal(read('justfile'), 'ci:\n    echo ok\n');
+    const justfile = read('justfile');
+    assert.ok(justfile.startsWith(`test:\n    echo ok\n\n${HASH_BEGIN}\n\n`), justfile);
+    assert.match(justfile, CI_RECIPE);
+    assert.doesNotMatch(justfile, /^update-fonderie:/m);
     const saved = JSON.parse(read('.fonderie.json'));
     assert.equal(saved.fonderieItself, true);
     assert.equal(saved.fonderieCommit, undefined);
   });
 
-  test('gets the starter justfile, without the update recipe, when it has none', () => {
+  test('gets the starter justfile and the ci recipe, without the update recipe, when it has none', () => {
     put('.fonderie.json', JSON.stringify({ name: 'Fonderie', fonderieItself: true }));
     const run = sync();
     assert.equal(statuses(run.stdout)['justfile'], 'created');
-    assert.equal(read('justfile'), readFileSync(join(ASSETS, 'justfile'), 'utf8'));
+    const justfile = read('justfile');
+    assert.ok(justfile.startsWith(readFileSync(join(ASSETS, 'justfile'), 'utf8').replace(/\n+$/, '')), justfile);
+    assert.match(justfile, CI_RECIPE);
+    assert.doesNotMatch(justfile, /^update-fonderie:/m);
   });
 
   test('a false marker is dropped', () => {
@@ -517,5 +519,80 @@ describe("Fonderie's own repository", () => {
     sync();
     assert.equal(JSON.parse(read('.fonderie.json')).fonderieItself, undefined);
     assert.match(read('justfile'), /^update-fonderie:/m);
+  });
+});
+
+// The adoption specification: each test is named after its scenario.
+describe('Requirement: Adoption makes `just ci` run the quality gates', () => {
+  test('A new repository', () => {
+    const run = sync('--name', 'Example product');
+    assert.equal(run.status, 0, run.stderr);
+    const justfile = read('justfile');
+    assert.match(justfile.slice(justfile.indexOf(HASH_BEGIN)), CI_RECIPE);
+    assert.doesNotMatch(justfile.slice(0, justfile.indexOf(HASH_BEGIN)), /^ci\b/m);
+    assert.equal(
+      read('.fonderie/gates.mjs'),
+      readFileSync(join(ROOT, 'skills/adopt-fonderie/scripts/gates.mjs'), 'utf8'),
+    );
+  });
+
+  test('An update with no change to the gates', () => {
+    sync('--name', 'Example product');
+    put('justfile', read('justfile').replace(HASH_BEGIN, `lint:\n    cargo clippy\n\n${HASH_BEGIN}`));
+    const before = read('justfile');
+    const run = sync();
+    assert.equal(statuses(run.stdout)['justfile'], 'unchanged');
+    assert.equal(read('justfile'), before);
+    assert.match(before, CI_RECIPE);
+  });
+
+  test('An update keeps the gate settings', () => {
+    sync('--name', 'Example product');
+    const settings = JSON.parse(read('.fonderie.json'));
+    const skippedGates = { mutation: 'documentation only, no code' };
+    put('.fonderie.json', JSON.stringify({ ...settings, mutationMinimum: 80, skippedGates }));
+    const run = sync();
+    assert.equal(run.status, 0, run.stderr);
+    const saved = JSON.parse(read('.fonderie.json'));
+    assert.equal(saved.mutationMinimum, 80);
+    assert.deepEqual(saved.skippedGates, skippedGates);
+  });
+});
+
+describe("Requirement: An update stops at a product's own `ci` recipe", () => {
+  test('A product adopted before this change', () => {
+    put('justfile', 'ci:\n    cargo fmt --check\n    cargo test\n');
+    const run = sync('--name', 'Example product');
+    assert.equal(run.status, 2);
+    assert.equal(
+      run.stderr.trim(),
+      'fonderie: the justfile has its own ci recipe, which Fonderie now provides: move its commands into the recipes install, format-check, lint, test and mutation (and checks for the others), then remove it',
+    );
+    assert.equal(read('justfile'), 'ci:\n    cargo fmt --check\n    cargo test\n');
+    assert.ok(!has('.fonderie.json'));
+    assert.ok(!has('AGENTS.md'));
+    assert.ok(!has('.github/workflows/fonderie.yml'));
+  });
+});
+
+describe('Requirement: Adoption skips no gate', () => {
+  test('Adoption writes no skipped gate', () => {
+    sync('--name', 'Example product');
+    assert.equal(JSON.parse(read('.fonderie.json')).skippedGates, undefined);
+  });
+
+  test('The first `just ci` asks for the gate recipes', async () => {
+    sync('--name', 'Example product');
+    const stdout = output();
+    const stderr = output();
+    const status = await runGates([], { cwd: repo, env: process.env, stdout, stderr });
+    assert.notEqual(status, 0);
+    assert.ok(stderr.text.includes('add an `install` recipe to the justfile'), stderr.text);
+    for (const gate of ['format-check', 'lint', 'test', 'mutation']) {
+      assert.ok(
+        stderr.text.includes(`add a \`${gate}\` recipe to the justfile, or skip the gate in .fonderie.json`),
+        `${gate}: ${stderr.text}`,
+      );
+    }
   });
 });

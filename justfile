@@ -1,19 +1,32 @@
-# Fonderie follows its own product contract (ADR-0001).
+# Fonderie follows its own product contract (ADR-0001): one recipe per quality gate, run by `just ci` (in Fonderie's
+# block at the end of this file).
 set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 
 # The skills CLI and OpenSpec collect anonymous usage data unless told not to.
 export DO_NOT_TRACK := "1"
 
-# Every check of Fonderie. Fonderie adopts itself, so it also fails if its own installed files differ from what it
-# installs. The canary runs in CI.
-ci:
+# Development tools, from the lockfile (never shipped to products).
+install:
     npm ci --no-audit --no-fund
-    node skills/adopt-fonderie/scripts/sync.mjs --check
+
+# JavaScript, JSON and YAML; Markdown is checked by markdownlint in `lint`.
+format-check:
     npx prettier --check .
+
+lint:
     npx eslint .
     npx markdownlint-cli2
-    npx vitest run
-    npx stryker run
+
+test:
+    npx vitest run --reporter=default --reporter=junit --outputFile.junit=reports/tests/junit.xml
+
+# Stryker on the shipped scripts that changed, or on all of them on a full run.
+mutation:
+    node tools/mutation.mjs
+
+# Fonderie adopts itself: fail if its own installed files differ from what it installs. The canary runs in CI.
+checks:
+    node skills/adopt-fonderie/scripts/sync.mjs --check
 
 # Format JavaScript, JSON and YAML (Markdown is checked by markdownlint in `just ci`).
 format:
@@ -32,3 +45,12 @@ setup:
 canary:
     node skills/adopt-fonderie/scripts/sync.mjs --target _canary --name "Example product"
     node skills/adopt-fonderie/scripts/sync.mjs --target _canary --check
+
+# fonderie:begin (managed by Fonderie, do not edit inside this block)
+
+# Every quality gate of this product, the same locally and in CI (Fonderie ADR-0001): runs the recipes install,
+# format-check, lint, test and mutation (and checks, if any), checks their evidence and prints a summary.
+ci:
+    node .fonderie/gates.mjs
+
+# fonderie:end

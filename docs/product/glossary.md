@@ -16,10 +16,14 @@ One term per concept. Specifications, tests, code, documentation and reviews use
 | **Install** | Write what Fonderie shares (skills, the installed CI, conventions) into a product, when it adopts or updates Fonderie | copy, scaffold |
 | **Update** | Bring a product to a newer release of Fonderie, through one pull request | upgrade, sync, refresh |
 | **Release** | A versioned edition of Fonderie that a product adopts or updates to | version, tag, edition |
-| **Product contract** | All Fonderie knows about a product: its tools, declared with exact versions, and a `just ci` recipe that runs every check | interface, integration |
+| **Product contract** | All Fonderie knows about a product: its tools, declared with exact versions, and one justfile recipe per quality gate | interface, integration |
 | **Installed CI** | The CI pipeline that Fonderie installs in a product, which runs the product contract and the quality gates | reusable workflow, the pipeline |
 | **Quality gate** | One deterministic check run by the installed CI: formatter, linter, tests, mutation testing, secret scanning | check (alone), AI check |
 | **Merge gate** | Every required quality gate, plus the maintainer's decision | merge check, approval |
+| **Evidence** | The report a quality gate leaves to show it ran: a JUnit XML report for the tests, a mutation-testing report for mutation testing | artefact, proof, output |
+| **Mutation minimum** | The lowest mutation score a pull request's changed code may have, set per product (90% by default) | threshold, coverage target |
+| **Skipped gate** | A quality gate the maintainer chose not to run, with the reason written in the product's settings and shown in every summary | waiver, exemption, opt-out |
+| **Full run** | A run of mutation testing on all the code, from an empty cache, on each push to the default branch; it reports the score without enforcing the minimum | nightly run, complete run |
 | **Change** | One unit of intent, in OpenSpec: a proposal, delta specifications and tasks. One change, one pull request | feature, ticket, story |
 | **Specification** | The living description of what a product does, in `openspec/specs/`. Authoritative over code and documentation | spec doc, requirements doc |
 | **Scenario** | One Given / When / Then example in a specification, covered by an automated test | acceptance criterion, test case |

@@ -12,10 +12,10 @@ Fonderie is installed, not copied by hand: this skill's script writes every file
 
 | Kind | Files | On every run |
 | --- | --- | --- |
-| Managed | `.github/workflows/fonderie.yml` (the whole CI), `.github/pull_request_template.md`, `docs/adr/adr-template.md`, `.github/rulesets/fonderie-main.json` and `.github/fonderie/rulesets.mjs` (unless rulesets are off), and for Claude Code `.claude/agents/*-reviewer.md` | Overwritten from Fonderie |
-| Managed block | A marked block inside `AGENTS.md`, `CONTRIBUTING.md` and the `justfile` (the `update-fonderie` recipe) | Only the block is replaced; the rest of the file belongs to the product. An older `update-fonderie` recipe written by Fonderie outside the block is replaced by the block; a recipe of the product's own with that name stops the script |
-| Starter | `README.md`, `CLAUDE.md` (Claude Code only), `mise.toml`, `justfile`, `.editorconfig`, `.gitattributes`, `.gitignore`, `renovate.json`, `docs/adr/README.md`, the product's first ADR (inherit Fonderie's decisions; skipped if the repository already has ADRs) | Created only if missing, then owned by the product |
-| Settings | `.fonderie.json` | Stores the answers, so later runs need no questions, and the Fonderie commit the files came from |
+| Managed | `.github/workflows/fonderie.yml` (the whole CI), `.fonderie/gates.mjs` (the gate runner `just ci` runs), `.github/pull_request_template.md`, `docs/adr/adr-template.md`, `.github/rulesets/fonderie-main.json` and `.github/fonderie/rulesets.mjs` (unless rulesets are off), and for Claude Code `.claude/agents/*-reviewer.md` | Overwritten from Fonderie |
+| Managed block | A marked block inside `AGENTS.md`, `CONTRIBUTING.md` and the `justfile` (the `ci` recipe, which runs the quality gates, and the `update-fonderie` recipe) | Only the block is replaced; the rest of the file belongs to the product. An older `update-fonderie` recipe written by Fonderie outside the block is replaced by the block; a recipe of the product's own named `update-fonderie` or `ci` stops the script before it writes anything |
+| Starter | `README.md`, `CLAUDE.md` (Claude Code only), `mise.toml`, `justfile` (describes the gate recipes to add), `.editorconfig`, `.gitattributes`, `.gitignore`, `renovate.json`, `docs/adr/README.md`, the product's first ADR (inherit Fonderie's decisions; skipped if the repository already has ADRs) | Created only if missing, then owned by the product |
+| Settings | `.fonderie.json` | Stores the answers, so later runs need no questions, and the Fonderie commit the files came from; keeps the maintainer's `mutationMinimum` and `skippedGates` |
 
 The product can add its own rulesets as other files in `.github/rulesets/`: GitHub applies them together with Fonderie's.
 
@@ -34,8 +34,8 @@ The product can add its own rulesets as other files in `.github/rulesets/`: GitH
     node <this skill's folder>/scripts/sync.mjs --name "<name>" --description "<sentence>" --visibility <public|private> --agents <a,b> --rulesets <true|false>
     ```
 
-    On an update, run it with no arguments. Show the user its report: `created`, `updated`, `block updated`, `unchanged`, `kept`, `skipped`.
-4. **Contract.** If the report shows `contract` lines (no `mise.toml`, no `justfile`, no `ci` recipe), help the user add what is missing, without overwriting their files. Then read what the `ci` recipe runs: if the product has code but `just ci` does not run its formatter check, its linter, its tests and mutation testing, tell the user and recommend a quality baseline as the product's first change (see the `discover-product` skill).
+    On an update, run it with no arguments. Show the user its report: `created`, `updated`, `block updated`, `unchanged`, `kept`, `skipped`. If it stops because the justfile has its own `ci` recipe (a product adopted before Fonderie ran the quality gates), help the user move that recipe's commands into the gate recipes (`install`, `format-check`, `lint`, `test`, `mutation`, and `checks` for the others), with the evidence `test` and `mutation` must leave (see the product's `CONTRIBUTING.md`), remove the old recipe, then run the script again.
+4. **Contract.** If the report shows `contract` lines (no `mise.toml`, no `justfile`), help the user add what is missing, without overwriting their files. Then run `just ci`: until the product's quality gates exist and pass, it fails and names the missing recipes. Tell the user this is expected, and recommend setting the gates up as the product's first change (see the `discover-product` skill). Never skip a gate on the user's behalf: skipping is the maintainer's decision, written with its reason in `.fonderie.json`.
 5. **OpenSpec.** If there is no `openspec/` folder, initialise it inside the repository, with telemetry off (environment variable `DO_NOT_TRACK=1`) and no prompts:
 
     ```sh

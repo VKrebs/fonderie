@@ -2,7 +2,7 @@
 
 Fonderie is an automated software factory that anyone can adopt. It turns a validated specification into software that is delivered, signed and measured. AI agents write code here, but they go through the same deterministic checks as a human.
 
-Fonderie is stack-agnostic: it knows a product only through a small contract (declared toolchains and a `just ci` recipe). It is installed into any repository, new or existing: it provides the conventions, the agent skills and the CI wiring, but no application code, so each product chooses its own stack. Fonderie runs like a product itself.
+Fonderie is stack-agnostic: it knows a product only through a small contract (declared toolchains and one justfile recipe per quality gate), and checks from the evidence they leave that its formatter, linter, tests and mutation testing really ran. It is installed into any repository, new or existing: it provides the conventions, the agent skills and the CI wiring, but no application code, so each product chooses its own stack. Fonderie runs like a product itself.
 
 ## Status
 
@@ -21,7 +21,7 @@ Early development, no release yet: GitHub and Claude Code are supported today. W
 | `skills/` | Agent skills published by Fonderie (Agent Skills format), including `adopt-fonderie` which installs Fonderie into a repository |
 | `.claude/` | Claude Code adapter: the two reviewer subagents used by `peer-review` |
 | `justfile`, `mise.toml` | Fonderie's own product contract: `just ci` runs its quality gates and checks its installed files, `just setup` installs its skills, `just canary` tests what it installs |
-| `tests/`, `package.json` | Tests of the shipped scripts, and the development tools `just ci` runs (never shipped to products) |
+| `tests/`, `tools/`, `package.json` | Tests of the shipped scripts, Fonderie's own mutation recipe, and the development tools its quality gates run (never shipped to products) |
 
 ## Prerequisites
 

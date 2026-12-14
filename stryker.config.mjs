@@ -9,7 +9,9 @@ export default {
   incrementalFile: '.cache/stryker-incremental.json',
   ignorePatterns: ['.cache', 'reports', '_canary', '.agents', '.claude/skills'],
   tempDirName: '.cache/stryker-tmp',
-  reporters: ['clear-text', 'progress', 'html'],
+  // The JSON report (reports/mutation/mutation.json) is the evidence the gate runner reads; it enforces the minimum
+  // (mutationMinimum in .fonderie.json), so Stryker breaks nothing itself.
+  reporters: ['clear-text', 'progress', 'html', 'json'],
   htmlReporter: { fileName: 'reports/mutation/index.html' },
-  thresholds: { high: 95, low: 90, break: 90 },
+  thresholds: { high: 95, low: 90, break: null },
 };

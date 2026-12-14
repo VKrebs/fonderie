@@ -1,5 +1,5 @@
 name: Install Fonderie into an example product
-description: Installs Fonderie into an empty repository with the adopt-fonderie script, checks that a second run changes nothing, and points the next steps at it (Fonderie internal use)
+description: Installs Fonderie into an empty repository with the adopt-fonderie script, checks that a second run changes nothing, gives it minimal quality gates, and points the next steps at it (Fonderie internal use)
 
 runs:
   using: composite
@@ -15,3 +15,15 @@ runs:
         node skills/adopt-fonderie/scripts/sync.mjs --target _canary --name "Example product" --description "Canary product built by Fonderie's CI."
         node skills/adopt-fonderie/scripts/sync.mjs --target _canary --check
         echo "PRODUCT_DIR=_canary" >> "$GITHUB_ENV"
+    - name: Give the example product minimal quality gates and a base branch
+      shell: bash
+      env:
+        BASE: ${{ github.base_ref || github.event.repository.default_branch }}
+      run: |
+        # A newly adopted product's CI is red until its gates exist: give the example product gates that leave evidence.
+        cat .github/actions/canary/product/gates.just >> _canary/justfile
+        mkdir -p _canary/canary
+        cp .github/actions/canary/product/junit.xml .github/actions/canary/product/mutation.json _canary/canary/
+        # The installed CI compares with origin/<base>: give the example product that ref.
+        git -C _canary -c user.name=canary -c user.email=canary@example.com commit --quiet --allow-empty -m "Example product"
+        git -C _canary update-ref "refs/remotes/origin/$BASE" HEAD

@@ -6,6 +6,7 @@
     "claude-code"
   ],
   "rulesets": true,
+  "mutationMinimum": 90,
   "fonderieItself": true,
   "source": "https://github.com/vkrebs/fonderie"
 }

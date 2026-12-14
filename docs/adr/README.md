@@ -1,6 +1,6 @@
 # Architecture decision records
 
-An ADR records an **architecturally significant decision**: one that shapes the structure, the interfaces, the dependencies or the quality attributes of Fonderie, and that is expensive to reverse. Principles live in `docs/explanation/principles.md`, ways of working in `CONTRIBUTING.md`, and the roadmap outside the repository.
+An ADR records an **architecturally significant decision**: one that shapes the structure, the interfaces, the dependencies or the quality attributes of Fonderie, and that is expensive to reverse. Principles live in `docs/explanation/principles.md`, and ways of working in `CONTRIBUTING.md`.
 
 ## Convention
 
@@ -15,6 +15,6 @@ An ADR records an **architecturally significant decision**: one that shapes the 
 
 | ADR | Decision | Status |
 | --- | --- | --- |
-| [0001](0001-products-integrate-through-mise-and-just-ci.md) | Products integrate through `mise.toml` and a `just ci` recipe | accepted |
+| [0001](0001-products-integrate-through-mise-and-quality-gate-recipes.md) | Products integrate through `mise.toml` and one justfile recipe per quality gate | accepted |
 | [0002](0002-products-install-everything-fonderie-shares.md) | Products install everything Fonderie shares | accepted |
 | [0003](0003-spec-anchored-development-with-openspec.md) | Spec-anchored development with OpenSpec | accepted |

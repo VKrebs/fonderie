@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="canary" tests="1">
+    <testcase name="the example product works" classname="canary" time="0.01"/>
+  </testsuite>
+</testsuites>

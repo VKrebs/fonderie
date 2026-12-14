@@ -8,8 +8,25 @@ Fonderie's CI knows a product only through this contract, whatever its stack:
 | --- | --- |
 | `mise.toml` | Declares the product's tools with exact versions (`node = "26.15.0"`, not `node = "26"`), so every machine and every CI run uses the same ones. Renovate proposes the upgrades |
 | Native toolchain files | Allowed when the ecosystem has one (for example `rust-toolchain.toml`) |
-| `justfile` | Exposes a `ci` recipe that runs every check. It is self-contained: on a fresh clone where only `mise install` has run, it installs the product's dependencies itself, from the lockfile without updating it (for example `pnpm install --frozen-lockfile`, `npm ci`, `cargo build --locked`) |
+| `justfile` | Declares one recipe per quality gate: `install`, `format-check`, `lint`, `test`, `mutation`, and optionally `checks`. Fonderie's managed block defines `ci`, which runs them |
 | `.github/workflows/fonderie.yml` | Fonderie's CI, installed and refreshed by `adopt-fonderie` (ADR-0002) |
+
+## Quality gates (ADR-0001)
+
+`just ci` runs `.fonderie/gates.mjs`, the gate runner, the same locally and in CI. It reads `.fonderie.json`, checks that every gate that is not skipped has a recipe, empties `reports/tests/` and `reports/mutation/`, runs the recipes in this order, checks their evidence, and prints a summary (also the GitHub job summary in CI). It fails when a gate fails; every gate runs even after another fails, except after a failed `install`.
+
+| Recipe | Must | Evidence |
+| --- | --- | --- |
+| `install` | Install the dependencies from the lockfile without updating it (for example `pnpm install --frozen-lockfile`, `npm ci`, `cargo build --locked`): CI only runs `mise install` before `just ci` | |
+| `format-check` | Fail when a file is not formatted | |
+| `lint` | Run the linters | |
+| `test` | Run the tests | At least one JUnit XML file in `reports/tests/`, with at least one test that ran and none failed (a failure or an error) |
+| `mutation` | Run mutation testing on the files listed in the file `FONDERIE_CHANGED_FILES` names, or on everything when it is not set | `reports/mutation/mutation.json` in the mutation-testing report schema, with a score (killed and timed-out mutants over killed, timed-out, survived and uncovered ones) of at least `mutationMinimum`; a report with no mutant passes |
+| `checks` | Optional: any other check | |
+
+`FONDERIE_CHANGED_FILES` lists the files added, modified or renamed since the base (`FONDERIE_BASE_REF`, or `origin/<default branch>` locally), committed or not, and the untracked files Git does not ignore. A `FONDERIE_BASE_REF` Git does not know stops the run.
+
+## The installed CI
 
 The installed workflow, `.github/workflows/fonderie.yml`, installs mise, runs `mise install`, then `mise exec -- just ci`, and scans the Git history with gitleaks. It gives `just ci`:
 
@@ -17,7 +34,8 @@ The installed workflow, `.github/workflows/fonderie.yml`, installs mise, runs `m
 | --- | --- |
 | The full Git history | Compare the branch with its base, for tools that only check what changed |
 | `FONDERIE_BASE_REF` | The branch to compare with: `origin/<target>` on a pull request, `origin/<default branch>` on a push |
-| `.cache/` | Kept between runs, per branch, starting from the default branch's on a new branch: incremental state, such as Stryker's |
+| `.cache/` | Kept between runs, per branch, starting from the default branch's on a new branch: incremental state, such as Stryker's. Not restored on a full run |
+| `FONDERIE_FULL_RUN` | `true` on a push to the default branch: mutation testing runs every mutant from an empty `.cache/` and reports the score without enforcing the minimum; the cache it saves is the one new branches start from |
 | `reports/` | Published with the run as the `reports` artifact (14 days), even when `just ci` fails: mutation or coverage reports for reviewers |
 
 Both folders belong in `.gitignore` (the starter `.gitignore` has them).
@@ -33,12 +51,14 @@ Both folders belong in `.gitignore` (the starter `.gitignore` has them).
 | `fonderieCommit` | Written by the script: the Fonderie commit the skills were installed from (from `skills-lock.json`); a release tag once Fonderie has releases | written |
 | `fonderieItself` | Set by hand in Fonderie's own repository only: Fonderie adopts itself without the `update-fonderie` recipe | absent |
 | `rulesets` | Install Fonderie's ruleset for the default branch (`.github/rulesets/fonderie-main.json`). Rulesets on private repositories need a paid GitHub plan | `true` |
+| `mutationMinimum` | Set by hand: the lowest mutation score, from 0 to 100, the changed code of a pull request may have | `90` |
+| `skippedGates` | Set by hand, on purpose: the gates `format-check`, `lint`, `test` or `mutation` not to run, each with its reason, for example `{ "mutation": "documentation only, no code" }`. Every summary shows them | none |
 
 ## Installed files (ADR-0002)
 
 The files `adopt-fonderie` writes, and what happens to each on later runs, are listed in the skill itself: [`skills/adopt-fonderie/SKILL.md`](../../skills/adopt-fonderie/SKILL.md#what-the-script-manages). The skill is the source of truth because it travels with the script into every product.
 
-The starter `justfile` has a `ci` recipe with no checks yet; the `update-fonderie` recipe is in Fonderie's managed block at its end. The starter `mise.toml` declares just and Node.
+The starter `justfile` describes the gate recipes to add and has none yet, so `just ci` fails until the product sets them up; the `ci` and `update-fonderie` recipes are in Fonderie's managed block at its end. The starter `mise.toml` declares just and Node.
 
 ## The sync script
 

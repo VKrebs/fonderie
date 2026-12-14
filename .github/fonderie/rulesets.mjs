@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Keeps a repository's rulesets as code (Fonderie ADR-0002): one GitHub ruleset per file in .github/rulesets/,
-// in the JSON format of GitHub's REST API (the same as GitHub's ruleset export). Node 18 or later, no dependencies.
+// in the JSON format of GitHub's REST API (the same as GitHub's ruleset export). Written for Node 18 or later (tested on the Node of mise.toml), no dependencies.
 //
 //   node rulesets.mjs apply [--dir .github/rulesets] [--repo owner/name]
 //       Creates or updates each ruleset with your signed-in GitHub CLI (gh). Needs admin rights on the repository.

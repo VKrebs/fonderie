@@ -1,11 +1,17 @@
-# Fonderie product contract: `just ci` runs every check of this product, locally and in CI.
+# Fonderie product contract (ADR-0001): one recipe per quality gate. `just ci`, in Fonderie's block at the end of this
+# file, runs them in this order, locally and in CI, and checks their evidence.
 set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 
 # The skills CLI and OpenSpec collect anonymous usage data unless told not to.
 export DO_NOT_TRACK := "1"
 
-# Every check of the product. Add the format, lint and test commands of your stack here.
-# Self-contained: CI only runs `mise install` before this recipe, so install dependencies here,
-# from the lockfile without updating it (for example `pnpm install --frozen-lockfile`).
-ci:
-    @echo "No checks yet: add this product's checks to the ci recipe once its stack is chosen."
+# Add these recipes with the commands of your stack once it is chosen; until then `just ci` fails and names them.
+#   install       Installs the dependencies from the lockfile without updating it (for example `npm ci`): CI only runs
+#                 `mise install` before `just ci`.
+#   format-check  Fails when a file is not formatted.
+#   lint          Runs the linters.
+#   test          Runs the tests and writes a JUnit XML report to reports/tests/.
+#   mutation      Runs mutation testing and writes a mutation-testing report to reports/mutation/mutation.json.
+#                 FONDERIE_CHANGED_FILES names a file listing the files changed since the base branch: mutate those.
+#   checks        Optional: any other check (a build, type checking).
+# A gate can be skipped on purpose, with the reason, under "skippedGates" in .fonderie.json.

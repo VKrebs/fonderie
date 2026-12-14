@@ -22,7 +22,7 @@ An agent is never a maintainer. Reviewers are agents that advise contributors an
 ## Outcomes
 
 1. Every merged change traces back to an approved specification and approved tests.
-2. A repository, new or existing, gets the whole workflow and a green installed CI by adopting Fonderie.
+2. A repository, new or existing, gets the whole workflow by adopting Fonderie. Its installed CI stays red until its quality gates are set up, which is its first change.
 3. A maintainer adopts a chosen release of Fonderie, then updates to a newer one through a single pull request tested by the product's own CI. Nothing in Fonderie changes a product without such a pull request.
 4. Contributors, human or agent, go through the same quality gates.
 
@@ -38,7 +38,7 @@ How we notice:
 
 - **Workflow and conventions**: specify, tests first, implement, review, merge, written for humans and agents alike.
 - **Skills** for every step of the workflow.
-- **Installed CI** that runs the product contract and the quality gates: formatter, linter, tests, mutation testing, secret scanning.
+- **Installed CI** that runs the product contract and the quality gates: formatter, linter, tests, mutation testing, secret scanning. Fonderie checks from their evidence that the gates ran, and mutation testing applies its minimum to the code each pull request changes.
 - **Branch protection** as code, applied to the product's default branch.
 - **Reviewers**: security and quality, each with a fresh context.
 - **Adopt and update**, in new and existing repositories.
@@ -51,6 +51,9 @@ How we notice:
 No dates; each arrives when a product needs it.
 
 - A wiki for agents
+- A check of the licences of a product's dependencies
+- A scheduled scan of a product's dependencies for known vulnerabilities
+- A check that every scenario of the specifications is tested
 - Observability
 - DORA measurement
 - Signed artefacts (SLSA level 2)

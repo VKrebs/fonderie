@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Installs or updates Fonderie's files in a repository (Fonderie ADR-0002), deterministically.
-// Run it from the repository root, or pass --target. Node 18 or later, no dependencies.
+// Run it from the repository root, or pass --target. Written for Node 18 or later (tested on the Node of mise.toml), no dependencies.
 //
 //   node sync.mjs --name "My product" [--description "..."] [--visibility public|private]
 //                 [--agents claude-code,codex] [--rulesets true|false] [--target .] [--check]
@@ -26,6 +26,8 @@ const MANAGED = [
   ['github/workflows/fonderie.yml', '.github/workflows/fonderie.yml'],
   ['docs/adr/adr-template.md', 'docs/adr/adr-template.md'],
   ['github/pull_request_template.md', '.github/pull_request_template.md'],
+  // The gate runner, run by the ci recipe of the justfile block (ADR-0001).
+  ['../scripts/gates.mjs', '.fonderie/gates.mjs'],
 ];
 // Only when rulesets are on: the default branch's protection, as code. Applied by rulesets.mjs, never by this script.
 // The drift job of the installed CI runs the rulesets script from the product itself (ADR-0002).
@@ -61,7 +63,7 @@ const MARKDOWN = { begin: BEGIN, end: END };
 const HASH = { begin: '# fonderie:begin (managed by Fonderie, do not edit inside this block)', end: '# fonderie:end' };
 const BLOCKS = [
   {
-    block: 'AGENTS.block.md',
+    blocks: () => ['AGENTS.block.md'],
     file: 'AGENTS.md',
     head: 'AGENTS.head.md',
     markers: MARKDOWN,
@@ -70,7 +72,7 @@ const BLOCKS = [
     tail: PRODUCT_SECTION,
   },
   {
-    block: 'CONTRIBUTING.block.md',
+    blocks: () => ['CONTRIBUTING.block.md'],
     file: 'CONTRIBUTING.md',
     head: 'CONTRIBUTING.head.md',
     markers: MARKDOWN,
@@ -78,17 +80,19 @@ const BLOCKS = [
     place: 'after-title',
     tail: PRODUCT_SECTION,
   },
-  // Fonderie's recipes. Fonderie itself takes its skills from skills/, so it has no update recipe.
+  // Fonderie's recipes: ci, which runs the quality gates, and the update recipe. Fonderie itself takes its skills
+  // from skills/, so it has no update recipe.
   {
-    block: 'justfile.block',
+    blocks: (config) => (config.fonderieItself ? ['justfile.block'] : ['justfile.block', 'justfile.update.block']),
     file: 'justfile',
     head: 'justfile',
     markers: HASH,
     place: 'end',
     tail: '',
-    skip: (config) => config.fonderieItself,
   },
 ];
+// A ci recipe of the product's own, outside Fonderie's block: `ci:`, `@ci:`, or with parameters, but not `ci :=`.
+const OWN_CI_RECIPE = /^@?ci\b[^:=\n]*:(?!=)/m;
 // Before the justfile block existed, the starter justfile held an update-fonderie recipe of its own.
 const LEGACY_UPDATE_RECIPE =
   /^(?:# Update Fonderie's and OpenSpec's skills[^\n]*\n)?update-fonderie:[ \t]*\n((?:[ \t]+[^\n]*(?:\n|$))*)/m;
@@ -165,6 +169,9 @@ function sync(argv, stdout, stderr) {
           .filter(Boolean)
       : (saved.agents ?? ['claude-code']),
     rulesets: args.rulesets === undefined ? (saved.rulesets ?? true) : args.rulesets === 'true',
+    // The quality-gate settings, written by the maintainer and read by the gate runner: kept as they are.
+    ...(saved.mutationMinimum !== undefined ? { mutationMinimum: saved.mutationMinimum } : {}),
+    ...(saved.skippedGates !== undefined ? { skippedGates: saved.skippedGates } : {}),
     // Only in Fonderie's own repository, set by hand: Fonderie adopts itself without an update recipe.
     ...(saved.fonderieItself === true ? { fonderieItself: true } : {}),
   };
@@ -181,6 +188,19 @@ function sync(argv, stdout, stderr) {
   if (!['public', 'private'].includes(config.visibility)) fail('--visibility must be public or private.');
   const unknown = config.agents.filter((a) => !AGENTS.includes(a));
   if (unknown.length) fail(`unknown agents: ${unknown.join(', ')} (known: ${AGENTS.join(', ')}).`);
+  // Checked before writing anything: Fonderie's block now provides ci (ADR-0001).
+  const justfilePath = join(target, 'justfile');
+  if (existsSync(justfilePath)) {
+    const text = readFileSync(justfilePath, 'utf8');
+    const start = text.indexOf(HASH.begin);
+    const stop = text.indexOf(HASH.end);
+    const outside = start !== -1 && stop > start ? text.slice(0, start) + text.slice(stop + HASH.end.length) : text;
+    if (OWN_CI_RECIPE.test(outside)) {
+      fail(
+        'the justfile has its own ci recipe, which Fonderie now provides: move its commands into the recipes install, format-check, lint, test and mutation (and checks for the others), then remove it',
+      );
+    }
+  }
 
   const asset = (name) =>
     readFileSync(join(ASSETS, name), 'utf8')
@@ -208,11 +228,14 @@ function sync(argv, stdout, stderr) {
   if (config.agents.includes('claude-code')) for (const [from, to] of CLAUDE_CODE) write(to, asset(from), 'updated');
 
   for (const spec of BLOCKS) {
-    if (spec.skip?.(config)) continue;
     const path = join(target, spec.file);
+    const block = spec
+      .blocks(config)
+      .map((name) => asset(name).trim())
+      .join('\n\n');
     const content = existsSync(path)
-      ? withBlock(readFileSync(path, 'utf8'), asset(spec.block), spec)
-      : `${asset(spec.head).replace(/\n+$/, '')}\n\n${managedBlock(asset(spec.block), spec.markers)}\n${spec.tail}`;
+      ? withBlock(readFileSync(path, 'utf8'), block, spec)
+      : `${asset(spec.head).replace(/\n+$/, '')}\n\n${managedBlock(block, spec.markers)}\n${spec.tail}`;
     write(spec.file, content, 'block updated');
   }
 
@@ -233,11 +256,9 @@ function sync(argv, stdout, stderr) {
 
   // The product contract (Fonderie ADR-0001): report what is missing, never overwrite the product's files.
   const warnings = [];
-  const justfile = join(target, 'justfile');
   if (!args.check) {
     if (!existsSync(join(target, 'mise.toml'))) warnings.push('mise.toml is missing.');
-    if (!existsSync(justfile)) warnings.push('justfile is missing.');
-    else if (!/^ci\s*:/m.test(readFileSync(justfile, 'utf8'))) warnings.push('the justfile has no `ci` recipe.');
+    if (!existsSync(justfilePath)) warnings.push('justfile is missing.');
   }
 
   for (const [status, file] of report) stdout.write(`${status.padEnd(14)} ${file}\n`);
