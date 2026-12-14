@@ -117,7 +117,7 @@ A gate listed under `skippedGates` in `.fonderie.json`, with its reason, SHALL n
 
 #### Scenario: Settings that are not JSON
 
-- **GIVEN** a product whose `.fonderie.json` contains `{ "name": `
+- **GIVEN** a product whose `.fonderie.json` contains `{ "name":`
 - **WHEN** the maintainer runs `just ci`
 - **THEN** no gate runs
 - **AND** `just ci` fails with ".fonderie.json is not valid JSON"
