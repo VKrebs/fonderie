@@ -1,0 +1,12 @@
+{
+  "config": {
+    // Lines are not wrapped: one paragraph, one line, so a diff shows the sentence that changed.
+    "line-length": false,
+    // Tables are not padded, so editing one cell changes one line of the table.
+    "table-column-style": { "style": "compact" },
+    // Block fragments, agent definitions, CLAUDE.md and the pull request template do not start with a title.
+    "first-line-heading": false,
+  },
+  "globs": ["**/*.md"],
+  "ignores": ["node_modules/", ".agents/", ".claude/skills/", "_canary/", ".cache/", "reports/"],
+}

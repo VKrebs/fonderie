@@ -1,4 +1,6 @@
-# Adopt Fonderie in a repository
+# Adopt and update Fonderie
+
+## Adopt Fonderie in a repository
 
 Works the same for a new repository and for an existing one.
 
@@ -19,7 +21,7 @@ Works the same for a new repository and for an existing one.
 6. Install the [Renovate app](https://github.com/apps/renovate) once on your GitHub account, if it is not there yet, so that `renovate.json` takes effect. Choosing "All repositories" covers every future product.
 7. For a new product, run the `discover-product` skill, then set up the stack as the first change (see `docs/tutorials/first-feature.md`).
 
-# Update Fonderie in a repository
+## Update Fonderie in a repository
 
 1. `just update-fonderie` updates Fonderie's and OpenSpec's skills.
 2. Ask your agent to run `adopt-fonderie` again: it reruns the script with the settings in `.fonderie.json`. Managed files and the Fonderie blocks are refreshed; everything else is left alone.

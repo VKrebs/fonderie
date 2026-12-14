@@ -1,18 +1,9 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended",
-    "helpers:pinGitHubActionDigests"
-  ],
-  "labels": [
-    "dependencies"
-  ],
-  "ignorePaths": [
-    ".github/workflows/fonderie.yml"
-  ],
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "labels": ["dependencies"],
+  "ignorePaths": [".github/workflows/fonderie.yml"],
   "github-actions": {
-    "managerFilePatterns": [
-      "/^skills/adopt-fonderie/assets/github/workflows/.+\\.ya?ml$/"
-    ]
+    "managerFilePatterns": ["/^skills/adopt-fonderie/assets/github/workflows/.+\\.ya?ml$/"]
   }
 }

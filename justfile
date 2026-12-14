@@ -4,9 +4,20 @@ set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 # The skills CLI and OpenSpec collect anonymous usage data unless told not to.
 export DO_NOT_TRACK := "1"
 
-# Fonderie adopts itself: fail if its own installed files differ from what it installs. The canary runs in CI.
+# Every check of Fonderie. Fonderie adopts itself, so it also fails if its own installed files differ from what it
+# installs. The canary runs in CI.
 ci:
+    npm ci --no-audit --no-fund
     node skills/adopt-fonderie/scripts/sync.mjs --check
+    npx prettier --check .
+    npx eslint .
+    npx markdownlint-cli2
+    npx vitest run
+    npx stryker run
+
+# Format JavaScript, JSON and YAML (Markdown is checked by markdownlint in `just ci`).
+format:
+    npx prettier --write .
 
 # Reinstall Fonderie into itself after changing an asset (settings in .fonderie.json).
 adopt-self:

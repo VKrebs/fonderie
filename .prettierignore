@@ -1,0 +1,19 @@
+# Markdown is checked by markdownlint: Prettier would pad its tables.
+*.md
+# Written by sync.mjs, settings and installed copies: `just ci` already checks that they match what it writes.
+/.fonderie.json
+/AGENTS.md
+/CONTRIBUTING.md
+/.claude/agents/
+/.github/fonderie/
+/.github/pull_request_template.md
+/.github/rulesets/fonderie-main.json
+/.github/workflows/fonderie.yml
+/docs/adr/adr-template.md
+# Generated or installed by tools
+/package-lock.json
+/.agents/
+/.claude/skills/
+/_canary/
+/.cache/
+/reports/

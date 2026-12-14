@@ -17,7 +17,7 @@ This product uses Fonderie, which holds the shared decisions (product contract, 
 
 ## Decision Outcome
 
-Chosen option: "Inherit Fonderie's ADRs and record only product-specific decisions here", because the shared decisions then have a single source (https://github.com/vkrebs/fonderie/tree/main/docs/adr) and evolve with Fonderie.
+Chosen option: "Inherit Fonderie's ADRs and record only product-specific decisions here", because the shared decisions then have a single source (<https://github.com/vkrebs/fonderie/tree/main/docs/adr>) and evolve with Fonderie.
 
 ### Consequences
 
