@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Installs or updates Fonderie's files in a repository (Fonderie ADR-0002), deterministically.
-// Run it from the repository root, or pass --target. Node 18 or later, no dependencies.
+// Run it from the repository root, or pass --target. Written for Node 18 or later (tested on the Node of mise.toml), no dependencies.
 //
 //   node sync.mjs --name "My product" [--description "..."] [--visibility public|private]
 //                 [--agents claude-code,codex] [--rulesets true|false] [--target .] [--check]

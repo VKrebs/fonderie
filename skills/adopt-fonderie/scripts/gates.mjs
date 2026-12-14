@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Runs a product's quality gates and checks their evidence (Fonderie ADR-0001), the same on a developer machine and
 // in CI. Installed in every product as .fonderie/gates.mjs and run by the `ci` recipe of Fonderie's justfile block.
-// Node 18 or later, no dependencies.
+// Written for Node 18 or later (tested on the Node of mise.toml), no dependencies.
 //
 //   node .fonderie/gates.mjs
 //
@@ -40,13 +40,25 @@ const UNDETECTED = ['Survived', 'NoCoverage'];
 // The settings of .fonderie.json this script uses, or the problems that stop the run.
 function readSettings(cwd, problems) {
   const path = join(cwd, '.fonderie.json');
-  // Stryker disable next-line StringLiteral: JSON.parse reads the file the same as bytes or as text.
-  const saved = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {};
+  let saved = {};
+  if (existsSync(path)) {
+    try {
+      // Stryker disable next-line StringLiteral: JSON.parse reads the file the same as bytes or as text.
+      saved = JSON.parse(readFileSync(path, 'utf8'));
+    } catch {
+      problems.push('.fonderie.json is not valid JSON');
+      return { minimum: DEFAULT_MINIMUM, skipped: {} };
+    }
+  }
   const minimum = saved.mutationMinimum ?? DEFAULT_MINIMUM;
   if (typeof minimum !== 'number' || !(minimum >= 0 && minimum <= 100)) {
     problems.push('mutationMinimum must be a number from 0 to 100');
   }
   const skipped = saved.skippedGates ?? {};
+  if (!isObject(skipped)) {
+    problems.push('skippedGates must map each gate to its reason');
+    return { minimum, skipped: {} };
+  }
   for (const [gate, reason] of Object.entries(skipped)) {
     if (!SKIPPABLE.includes(gate)) {
       problems.push(`skippedGates: ${gate} cannot be skipped (${SKIPPABLE.join(', ')} can)`);
@@ -60,10 +72,12 @@ function readSettings(cwd, problems) {
 // Stryker disable all: the real just, which the runner's tests replace with a fake one; tests/cli.test.mjs runs the
 // runner with the real just in another process.
 const justCli = {
-  // The names of the justfile's recipes, none when just cannot read the justfile.
+  // The names of the justfile's recipes; throws just's error when it cannot read the justfile.
   recipes(cwd, env) {
     const result = spawnSync('just', ['--summary'], { cwd, env, encoding: 'utf8' });
-    return result.status === 0 ? result.stdout.trim().split(/\s+/) : [];
+    if (result.error) throw result.error;
+    if (result.status !== 0) throw new Error(result.stderr.trim().split('\n')[0]);
+    return result.stdout.trim().split(/\s+/);
   },
   // Runs one recipe, its output streamed as it comes; resolves to its exit code.
   run(gate, { cwd, env, stdout, stderr }) {
@@ -82,14 +96,19 @@ const justCli = {
 // Stryker restore all
 
 function git(cwd, args) {
-  const result = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  // File names as they are, not quoted with escapes when they hold accents or special characters.
+  const result = spawnSync('git', ['-c', 'core.quotePath=false', ...args], { cwd, encoding: 'utf8' });
   return result.status === 0 ? result.stdout.trim() : undefined;
 }
 
 // The ref the changed files are compared with: FONDERIE_BASE_REF, otherwise the default branch of origin.
 function baseOf(cwd, env, problems) {
   if (env.FONDERIE_BASE_REF) {
-    if (git(cwd, ['rev-parse', '--verify', '--quiet', `${env.FONDERIE_BASE_REF}^{commit}`]) === undefined) {
+    // A ref starting with "-" would reach git as an option.
+    const known =
+      !env.FONDERIE_BASE_REF.startsWith('-') &&
+      git(cwd, ['rev-parse', '--verify', '--quiet', `${env.FONDERIE_BASE_REF}^{commit}`]) !== undefined;
+    if (!known) {
       problems.push(`FONDERIE_BASE_REF ${env.FONDERIE_BASE_REF} is not a known ref`);
     }
     return env.FONDERIE_BASE_REF;
@@ -134,14 +153,21 @@ function xmlFiles(dir, prefix = '') {
 }
 
 const ENTITIES = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
-const decode = (text) =>
-  text.replace(/&(#x[0-9a-fA-F]+|#\d+|\w+);/g, (entity, name) =>
-    name.startsWith('#x')
-      ? String.fromCodePoint(parseInt(name.slice(2), 16))
-      : name.startsWith('#')
-        ? String.fromCodePoint(Number(name.slice(1)))
-        : (ENTITIES[name] ?? entity),
-  );
+const MAX_CODE_POINT = 0x10ffff;
+// The text with its entities replaced, or undefined when a character reference is not a valid character.
+function decode(text) {
+  let valid = true;
+  const decoded = text.replace(/&(#x[0-9a-fA-F]+|#\d+|\w+);/g, (entity, name) => {
+    if (!name.startsWith('#')) return ENTITIES[name] ?? entity;
+    const codePoint = name.startsWith('#x') ? parseInt(name.slice(2), 16) : Number(name.slice(1));
+    if (codePoint > MAX_CODE_POINT) {
+      valid = false;
+      return entity;
+    }
+    return String.fromCodePoint(codePoint);
+  });
+  return valid ? decoded : undefined;
+}
 
 // The test cases of a JUnit report, or undefined when the text is not well-formed XML. Only the structure is checked:
 // JUnit has several dialects, which all agree on <testcase> and its <failure>, <error> and <skipped> children.
@@ -173,7 +199,9 @@ function testCases(text) {
     if (open.length === 0) roots += 1;
     if (name === 'testcase') {
       const caseName = attributes.match(/\sname\s*=\s*(?:"([^"]*)"|'([^']*)')/);
-      cases.push({ name: decode(caseName?.[1] ?? caseName?.[2] ?? ''), failed: false, skipped: false });
+      const decoded = decode(caseName?.[1] ?? caseName?.[2] ?? '');
+      if (decoded === undefined) return undefined;
+      cases.push({ name: decoded, failed: false, skipped: false });
     } else if (open.includes('testcase')) {
       if (name === 'failure' || name === 'error') cases.at(-1).failed = true;
       if (name === 'skipped') cases.at(-1).skipped = true;
@@ -232,12 +260,19 @@ function mutationEvidence(cwd) {
 
 const percent = (value) => `${Number(value.toFixed(2))}%`;
 
+// Test names and skip reasons come from the product: on one line, and in a table cell without a column separator, so
+// they cannot forge a line of the summary.
+const oneLine = (text) => text.replace(/\s*[\r\n]+\s*/g, ' ');
+const cell = (text) => oneLine(text).replaceAll('|', '\\|');
+
 function summary(results, tests, mutation) {
   const lines = ['', 'Quality gates', '', '| Gate | Result |', '| :--- | :--- |'];
-  for (const [gate, result] of results) lines.push(`| ${gate} | ${result} |`);
+  for (const [gate, result] of results) lines.push(`| ${gate} | ${cell(result)} |`);
   if (tests) {
     lines.push('', `Tests: ${tests.passed} passed, ${tests.failed} failed, ${tests.skipped} skipped`);
-    if (tests.failedNames.length) lines.push('', 'Failed tests:', ...tests.failedNames.map((name) => `- ${name}`));
+    if (tests.failedNames.length) {
+      lines.push('', 'Failed tests:', ...tests.failedNames.map((name) => `- ${oneLine(name)}`));
+    }
   }
   if (mutation) lines.push('', `Mutation score: ${mutation}`);
   return `${lines.join('\n')}\n`;
@@ -251,8 +286,14 @@ export async function run(
   const { minimum, skipped } = readSettings(cwd, problems);
   const fullRun = env.FONDERIE_FULL_RUN === 'true';
   const base = fullRun ? undefined : baseOf(cwd, env, problems);
-  const recipes = just.recipes(cwd, env);
-  for (const gate of GATES) {
+  let recipes;
+  try {
+    recipes = just.recipes(cwd, env);
+  } catch (error) {
+    problems.push(`just cannot read the justfile: ${error.message}`);
+    recipes = undefined;
+  }
+  for (const gate of recipes === undefined ? [] : GATES) {
     if (skipped[gate] !== undefined || recipes.includes(gate)) continue;
     problems.push(
       gate === 'install'
