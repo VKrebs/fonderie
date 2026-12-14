@@ -1,6 +1,6 @@
-# Fonderie's own CI: the canary tests this change's version of what Fonderie installs, on an example product.
-# Fonderie also adopts itself (principle 9): fonderie.yml runs its `just ci`, which checks its installed files.
-# Until the first release the canary uses the local workflow; the release model will decide how versions are pinned.
+# Fonderie's own CI: the canary runs this change's version of the CI that Fonderie installs (fonderie.yml)
+# on an example product. Fonderie also adopts itself (principle 9): its own fonderie.yml, an installed copy,
+# runs its `just ci`, which checks that every installed file matches what Fonderie installs.
 name: CI
 
 on:
@@ -15,6 +15,6 @@ permissions:
 jobs:
   canary:
     name: Canary
-    uses: ./.github/workflows/product-ci.yml
+    uses: ./.github/workflows/fonderie.yml
     with:
       canary: true

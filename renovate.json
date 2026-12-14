@@ -4,5 +4,15 @@
     "config:recommended",
     "helpers:pinGitHubActionDigests"
   ],
-  "labels": ["dependencies"]
+  "labels": [
+    "dependencies"
+  ],
+  "ignorePaths": [
+    ".github/workflows/fonderie.yml"
+  ],
+  "github-actions": {
+    "managerFilePatterns": [
+      "/^skills/adopt-fonderie/assets/github/workflows/.+\\.ya?ml$/"
+    ]
+  }
 }

@@ -16,5 +16,6 @@ An ADR records an **architecturally significant decision**: one that shapes the 
 | ADR | Decision | Status |
 | --- | --- | --- |
 | [0001](0001-products-integrate-through-mise-and-just-ci.md) | Products integrate through `mise.toml` and a `just ci` recipe | accepted |
-| [0002](0002-share-by-reference-install-the-rest.md) | Share by reference, install the rest | accepted |
+| [0002](0002-share-by-reference-install-the-rest.md) | Share by reference, install the rest | superseded by ADR-0004 |
 | [0003](0003-spec-anchored-development-with-openspec.md) | Spec-anchored development with OpenSpec | accepted |
+| [0004](0004-products-install-everything-including-the-ci.md) | Products install everything Fonderie shares, the CI included | accepted |
