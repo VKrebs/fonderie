@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Installs or updates Fonderie's files in a repository (Fonderie ADR-0002), deterministically.
+// Installs or updates Fonderie's files in a repository (Fonderie ADR-0004), deterministically.
 // Run it from the repository root, or pass --target. Node 18 or later, no dependencies.
 //
 //   node sync.mjs --name "My product" [--description "..."] [--visibility public|private]
-//                 [--agents claude-code,codex] [--fonderie-ref main] [--rulesets true|false] [--target .] [--check]
+//                 [--agents claude-code,codex] [--rulesets true|false] [--target .] [--check]
 //
 // Answers are stored in .fonderie.json, so later runs need no arguments.
 // --check writes nothing and exits with code 1 if any managed file is out of date.
@@ -13,7 +13,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-const ASSETS = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets');
+const SKILL = join(dirname(fileURLToPath(import.meta.url)), '..');
+const ASSETS = join(SKILL, 'assets');
 const CONFIG_FILE = '.fonderie.json';
 const BEGIN = '<!-- fonderie:begin (managed by Fonderie, do not edit inside this block) -->';
 const END = '<!-- fonderie:end -->';
@@ -26,7 +27,11 @@ const MANAGED = [
   ['github/pull_request_template.md', '.github/pull_request_template.md'],
 ];
 // Only when rulesets are on: the default branch's protection, as code. Applied by rulesets.mjs, never by this script.
-const RULESETS = [['github/rulesets/fonderie-main.json', '.github/rulesets/fonderie-main.json']];
+// The drift job of the installed CI runs the rulesets script from the product itself (ADR-0004).
+const RULESETS = [
+  ['github/rulesets/fonderie-main.json', '.github/rulesets/fonderie-main.json'],
+  ['../scripts/rulesets.mjs', '.github/fonderie/rulesets.mjs'],
+];
 // Only for Claude Code: the reviewer subagents (adapter of the peer-review skill), and CLAUDE.md as a starter.
 const CLAUDE_CODE = [
   ['claude/agents/security-reviewer.md', '.claude/agents/security-reviewer.md'],
@@ -74,7 +79,6 @@ const { values: args } = parseArgs({
     description: { type: 'string' },
     visibility: { type: 'string' },
     agents: { type: 'string' },
-    'fonderie-ref': { type: 'string' },
     rulesets: { type: 'string' },
     check: { type: 'boolean', default: false },
   },
@@ -88,24 +92,28 @@ const config = {
   description: args.description ?? saved.description ?? '',
   visibility: args.visibility ?? saved.visibility ?? 'public',
   agents: args.agents ? args.agents.split(',').map((a) => a.trim()).filter(Boolean) : saved.agents ?? ['claude-code'],
-  fonderieRef: args['fonderie-ref'] ?? saved.fonderieRef ?? 'main',
   rulesets: args.rulesets === undefined ? saved.rulesets ?? true : args.rulesets === 'true',
   // Only in Fonderie's own repository, set by hand: Fonderie adopts itself without an update recipe.
   ...(saved.fonderieItself === true ? { fonderieItself: true } : {}),
 };
+// The Fonderie commit the skills, and so this script, were installed from (skills-lock.json of the skills CLI).
+// To become a release tag once Fonderie has releases.
+const lockPath = join(target, 'skills-lock.json');
+const fonderieCommit = existsSync(lockPath)
+  ? JSON.parse(readFileSync(lockPath, 'utf8')).skills?.['adopt-fonderie']?.commit
+  : undefined;
+if (fonderieCommit && !config.fonderieItself) config.fonderieCommit = fonderieCommit;
 if (args.rulesets !== undefined && !['true', 'false'].includes(args.rulesets)) fail('--rulesets must be true or false.');
 if (!config.name) fail('--name is required on the first run.');
 if (!['public', 'private'].includes(config.visibility)) fail('--visibility must be public or private.');
 const unknown = config.agents.filter((a) => !AGENTS.includes(a));
 if (unknown.length) fail(`unknown agents: ${unknown.join(', ')} (known: ${AGENTS.join(', ')}).`);
-if (!/^[\w./-]+$/.test(config.fonderieRef)) fail('--fonderie-ref must be a branch, tag or commit.');
 
 const asset = (name) =>
   readFileSync(join(ASSETS, name), 'utf8')
     .replaceAll('@@NAME@@', config.name)
     .replaceAll('@@DESCRIPTION@@', config.description || '_Describe the product in one sentence._')
     .replaceAll('@@VISIBILITY@@', config.visibility)
-    .replaceAll('@@FONDERIE_REF@@', config.fonderieRef)
     .replaceAll('@@TODAY@@', new Date().toISOString().slice(0, 10));
 
 const report = [];

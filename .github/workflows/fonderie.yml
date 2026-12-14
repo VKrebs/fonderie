@@ -1,4 +1,10 @@
-# Managed by Fonderie (adopt-fonderie): all CI logic lives in Fonderie, this file only calls it.
+# Managed by Fonderie (adopt-fonderie): replaced on every update, do not edit (ADR-0004).
+# Fonderie's CI for this product, stack-agnostic (ADR-0001): it installs the tools the product declares
+# in mise.toml, then runs the product's `just ci` recipe, the same command as on a developer machine.
+# `just ci` gets the full history, FONDERIE_BASE_REF and a .cache/ folder kept between runs, and
+# whatever it writes to reports/ is published with the run. On the default branch, the drift job
+# checks that GitHub's rulesets still match .github/rulesets/.
+# Actions are pinned to commits; Fonderie keeps them up to date, so Renovate ignores this file in products.
 name: Fonderie CI
 
 on:
@@ -6,10 +12,92 @@ on:
   push:
     branches: [main]
   merge_group:
+  # Fonderie's own CI calls this workflow with `canary: true` on an example product.
+  workflow_call:
+    inputs:
+      canary:
+        description: Install Fonderie into an empty example product before testing (Fonderie internal use)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
-  fonderie:
-    uses: vkrebs/fonderie/.github/workflows/product-ci.yml@main
+  ci:
+    name: fonderie / just ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # The checked-out repository is the product under test: trust its mise configuration.
+      MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # Full history, so `just ci` can compare the branch with FONDERIE_BASE_REF (incremental tools).
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install Fonderie into the example product (canary)
+        if: inputs.canary
+        uses: ./.github/actions/canary
+      - name: Restore the product's cache folder (.cache/)
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ github.workspace }}/${{ env.PRODUCT_DIR || '.' }}/.cache
+          key: fonderie-${{ runner.os }}-${{ github.head_ref || github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            fonderie-${{ runner.os }}-${{ github.head_ref || github.ref_name }}-
+            fonderie-${{ runner.os }}-${{ github.base_ref || github.event.repository.default_branch }}-
+      - name: Install mise
+        uses: jdx/mise-action@c37c93293d6b742fc901e1406b8f764f6fb19dac # v2.4.4
+        with:
+          install: false
+      - name: Install the declared toolchains
+        working-directory: ${{ env.PRODUCT_DIR || '.' }}
+        run: mise install
+      - name: just ci
+        working-directory: ${{ env.PRODUCT_DIR || '.' }}
+        env:
+          # The branch to compare with: the pull request's target, or the default branch on a push.
+          FONDERIE_BASE_REF: origin/${{ github.base_ref || github.event.repository.default_branch }}
+        run: mise exec -- just ci
+      - name: Publish the product's reports (reports/)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: reports
+          path: ${{ env.PRODUCT_DIR || '.' }}/reports/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  secrets:
+    name: fonderie / Secrets · gitleaks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan the whole Git history
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest git /repo --redact --verbose
+
+  rulesets:
+    # Only after a merge: a pull request that changes a ruleset file is applied before it is merged.
+    name: fonderie / Rulesets · drift
+    if: ${{ !inputs.canary && github.event_name == 'push' && github.ref_name == github.event.repository.default_branch }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Compare GitHub's rulesets with .github/rulesets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! ls .github/rulesets/*.json > /dev/null 2>&1; then
+            echo "No .github/rulesets/: nothing to check."
+            exit 0
+          fi
+          node .github/fonderie/rulesets.mjs check --repo "$GITHUB_REPOSITORY"

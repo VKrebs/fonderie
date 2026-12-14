@@ -9,9 +9,9 @@ Fonderie's CI knows a product only through this contract, whatever its stack:
 | `mise.toml` | Declares the product's tools with exact versions (`node = "26.15.0"`, not `node = "26"`), so every machine and every CI run uses the same ones. Renovate proposes the upgrades |
 | Native toolchain files | Allowed when the ecosystem has one (for example `rust-toolchain.toml`) |
 | `justfile` | Exposes a `ci` recipe that runs every check. It is self-contained: on a fresh clone where only `mise install` has run, it installs the product's dependencies itself, from the lockfile without updating it (for example `pnpm install --frozen-lockfile`, `npm ci`, `cargo build --locked`) |
-| `.github/workflows/fonderie.yml` | Calls `vkrebs/fonderie/.github/workflows/product-ci.yml@<version>` |
+| `.github/workflows/fonderie.yml` | Fonderie's CI, installed and refreshed by `adopt-fonderie` (ADR-0004) |
 
-The reusable workflow installs mise, runs `mise install`, then `mise exec -- just ci`, and scans the Git history with gitleaks. It gives `just ci`:
+The installed workflow, `.github/workflows/fonderie.yml`, installs mise, runs `mise install`, then `mise exec -- just ci`, and scans the Git history with gitleaks. It gives `just ci`:
 
 | What | Use |
 | --- | --- |
@@ -30,11 +30,11 @@ Both folders belong in `.gitignore` (the starter `.gitignore` has them).
 | `description` | One sentence describing the product | empty |
 | `visibility` | Intended repository visibility on GitHub: `public` or `private`. Used when `adopt-fonderie` creates the repository on GitHub | `public` |
 | `agents` | Agents the skills are installed for: `claude-code`, `codex`, `cursor`, `github-copilot`, `opencode` | `claude-code` |
-| `fonderieRef` | Fonderie version whose workflow the product calls | `main` (until v1) |
+| `fonderieCommit` | Written by the script: the Fonderie commit the skills were installed from (from `skills-lock.json`); a release tag once Fonderie has releases | written |
 | `fonderieItself` | Set by hand in Fonderie's own repository only: Fonderie adopts itself without the `update-fonderie` recipe | absent |
 | `rulesets` | Install Fonderie's ruleset for the default branch (`.github/rulesets/fonderie-main.json`). Rulesets on private repositories need a paid GitHub plan | `true` |
 
-## Installed files (ADR-0002)
+## Installed files (ADR-0004)
 
 The files `adopt-fonderie` writes, and what happens to each on later runs, are listed in the skill itself: [`skills/adopt-fonderie/SKILL.md`](../../skills/adopt-fonderie/SKILL.md#what-the-script-manages). The skill is the source of truth because it travels with the script into every product.
 
@@ -46,7 +46,7 @@ The starter `justfile` has a `ci` recipe with no checks yet; the `update-fonderi
 
 | Option | Effect |
 | --- | --- |
-| `--name`, `--description`, `--visibility`, `--agents`, `--fonderie-ref`, `--rulesets` | Settings, stored in `.fonderie.json` (needed on the first run only) |
+| `--name`, `--description`, `--visibility`, `--agents`, `--rulesets` | Settings, stored in `.fonderie.json` (needed on the first run only) |
 | `--target <dir>` | Repository to install into (default: current folder) |
 | `--check` | Writes nothing; exits with code 1 if a managed file or block is out of date |
 
@@ -61,4 +61,4 @@ Each file in `.github/rulesets/` is one GitHub ruleset, in the JSON format of Gi
 | `apply` | Creates or updates each ruleset, matched by name, with the user's signed-in GitHub CLI. Needs admin rights; run by a human through `adopt-fonderie`, never by CI |
 | `check` | Read-only. Exits with code 1 if GitHub's rulesets differ from the files: a missing ruleset, a changed setting, or a repository ruleset that is in no file. Settings GitHub adds on its own are ignored |
 
-The reusable workflow runs `check` after every push to the default branch (job `Rulesets · drift`), with the Fonderie version set in `fonderieRef`. It does not run on pull requests: a pull request that changes a ruleset file is applied after it is merged.
+The installed CI runs `check` after every push to the default branch (job `fonderie / Rulesets · drift`), with the copy of the script installed at `.github/fonderie/rulesets.mjs`. It does not run on pull requests: a pull request that changes a ruleset file is applied before it is merged.
