@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Installs or updates Fonderie's files in a repository (Fonderie ADR-0004), deterministically.
+// Installs or updates Fonderie's files in a repository (Fonderie ADR-0002), deterministically.
 // Run it from the repository root, or pass --target. Node 18 or later, no dependencies.
 //
 //   node sync.mjs --name "My product" [--description "..."] [--visibility public|private]
@@ -27,7 +27,7 @@ const MANAGED = [
   ['github/pull_request_template.md', '.github/pull_request_template.md'],
 ];
 // Only when rulesets are on: the default branch's protection, as code. Applied by rulesets.mjs, never by this script.
-// The drift job of the installed CI runs the rulesets script from the product itself (ADR-0004).
+// The drift job of the installed CI runs the rulesets script from the product itself (ADR-0002).
 const RULESETS = [
   ['github/rulesets/fonderie-main.json', '.github/rulesets/fonderie-main.json'],
   ['../scripts/rulesets.mjs', '.github/fonderie/rulesets.mjs'],

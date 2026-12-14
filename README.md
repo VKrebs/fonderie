@@ -6,7 +6,7 @@ Fonderie is stack-agnostic: it knows a product only through a small contract (de
 
 ## Status
 
-Phase 0 — walking skeleton. Exit criterion: a small feature goes from an OpenSpec proposal to `main`, written by an agent, reviewed by the reviewer agents, with green CI.
+Early development, no release yet: GitHub and Claude Code are supported today. What Fonderie aims for, and what it leaves out, is in [`docs/product/vision.md`](docs/product/vision.md).
 
 ## Repository layout
 
