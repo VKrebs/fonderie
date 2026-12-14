@@ -1,9 +1,10 @@
 # Managed by Fonderie (adopt-fonderie): replaced on every update, do not edit (ADR-0002).
 # Fonderie's CI for this product, stack-agnostic (ADR-0001): it installs the tools the product declares
-# in mise.toml, then runs the product's `just ci` recipe, the same command as on a developer machine.
-# `just ci` gets the full history, FONDERIE_BASE_REF and a .cache/ folder kept between runs, and
-# whatever it writes to reports/ is published with the run. On the default branch, the drift job
-# checks that GitHub's rulesets still match .github/rulesets/.
+# in mise.toml, then runs `just ci`, which runs the product's quality gates and checks their evidence, the
+# same command as on a developer machine; its summary becomes the run's job summary. `just ci` gets the full
+# history, FONDERIE_BASE_REF and a .cache/ folder kept between runs (none on a full run), and whatever it
+# writes to reports/ is published with the run. On the default branch, the drift job checks that GitHub's
+# rulesets still match .github/rulesets/.
 # Actions are pinned to commits; Fonderie keeps them up to date, so Renovate ignores this file in products.
 name: Fonderie CI
 
@@ -31,6 +32,9 @@ jobs:
     env:
       # The checked-out repository is the product under test: trust its mise configuration.
       MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+      # A push to the default branch is a full run (ADR-0001): mutation testing runs every mutant from an empty
+      # .cache/, reports the score without enforcing the minimum, and saves the cache new branches start from.
+      FONDERIE_FULL_RUN: ${{ github.event_name == 'push' && github.ref_name == github.event.repository.default_branch }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -41,7 +45,8 @@ jobs:
         if: inputs.canary
         uses: ./.github/actions/canary
       - name: Restore the product's cache folder (.cache/)
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        if: env.FONDERIE_FULL_RUN != 'true'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ${{ github.workspace }}/${{ env.PRODUCT_DIR || '.' }}/.cache
           key: fonderie-${{ runner.os }}-${{ github.head_ref || github.ref_name }}-${{ github.sha }}
@@ -61,6 +66,12 @@ jobs:
           # The branch to compare with: the pull request's target, or the default branch on a push.
           FONDERIE_BASE_REF: origin/${{ github.base_ref || github.event.repository.default_branch }}
         run: mise exec -- just ci
+      - name: Save the product's cache folder (.cache/)
+        if: always()
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ github.workspace }}/${{ env.PRODUCT_DIR || '.' }}/.cache
+          key: fonderie-${{ runner.os }}-${{ github.head_ref || github.ref_name }}-${{ github.sha }}
       - name: Publish the product's reports (reports/)
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
