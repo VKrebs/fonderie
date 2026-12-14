@@ -2,6 +2,7 @@
 *.md
 # Written by sync.mjs, settings and installed copies: `just ci` already checks that they match what it writes.
 /.fonderie.json
+/.fonderie/
 /AGENTS.md
 /CONTRIBUTING.md
 /.claude/agents/
