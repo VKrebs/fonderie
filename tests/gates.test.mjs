@@ -1,0 +1,643 @@
+// The quality-gates specification: each test is named after its scenario. The runner runs real `just` recipes in a
+// throwaway product; the recipes call a small fixture script (gate.mjs) that logs the gate, copies a prepared report
+// into reports/, records the changed files, or exits with a given code.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterEach, beforeEach, describe, test } from 'vitest';
+import { run } from '../skills/adopt-fonderie/scripts/gates.mjs';
+import { output } from './output.mjs';
+
+const GATES = ['install', 'format-check', 'lint', 'test', 'mutation'];
+
+let repo;
+beforeEach(() => {
+  repo = mkdtempSync(join(tmpdir(), 'fonderie-gates-'));
+  writeFileSync(join(repo, 'gate.mjs'), GATE_TOOL);
+});
+afterEach(() => {
+  rmSync(repo, { recursive: true, force: true });
+});
+
+// The fixture script the recipes call: `node gate.mjs <action> [args]`.
+const GATE_TOOL = `
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+const [action, ...args] = process.argv.slice(2);
+if (action === 'log') appendFileSync('order.log', args[0] + '\\n');
+if (action === 'exit') process.exit(Number(args[0]));
+if (action === 'copy') { mkdirSync(dirname(args[1]), { recursive: true }); copyFileSync(args[0], args[1]); }
+if (action === 'changed') {
+  const list = process.env.FONDERIE_CHANGED_FILES;
+  writeFileSync('changed.txt', list === undefined ? 'UNSET' : readFileSync(list, 'utf8'));
+}
+`;
+
+const put = (file, content) => {
+  mkdirSync(dirname(join(repo, file)), { recursive: true });
+  writeFileSync(join(repo, file), content);
+};
+const read = (file) => readFileSync(join(repo, file), 'utf8');
+const order = () => (existsSync(join(repo, 'order.log')) ? read('order.log').trim().split('\n') : []);
+
+// A JUnit report: each case is [name, status], status being passed, failed, error or skipped.
+function junit(cases, suite = 'suite') {
+  const body = cases
+    .map(([name, status]) => {
+      const child = {
+        passed: '',
+        failed: '<failure message="expected true">AssertionError</failure>',
+        error: '<error message="boom">TypeError</error>',
+        skipped: '<skipped/>',
+      }[status];
+      return child
+        ? `    <testcase name="${name}" classname="${suite}" time="0.01">${child}</testcase>`
+        : `    <testcase name="${name}" classname="${suite}" time="0.01"/>`;
+    })
+    .join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<testsuites>\n  <testsuite name="${suite}" tests="${cases.length}">\n${body}\n  </testsuite>\n</testsuites>\n`;
+}
+const passing = (count, prefix = 'test') => Array.from({ length: count }, (_, i) => [`${prefix} ${i + 1}`, 'passed']);
+
+// A mutation-testing report with the given number of mutants per status.
+function mutationReport(counts) {
+  const mutants = [];
+  for (const [status, count] of Object.entries(counts)) {
+    for (let i = 0; i < count; i++) {
+      mutants.push({
+        id: String(mutants.length + 1),
+        mutatorName: 'BooleanLiteral',
+        replacement: 'false',
+        location: { start: { line: mutants.length + 1, column: 1 }, end: { line: mutants.length + 1, column: 5 } },
+        status,
+      });
+    }
+  }
+  return JSON.stringify({
+    schemaVersion: '2',
+    thresholds: { high: 80, low: 60 },
+    files: { 'src/a.js': { language: 'javascript', source: 'true;\n', mutants } },
+  });
+}
+
+// The recipes of a product whose gates all pass, with valid evidence. Each recipe is a list of `gate.mjs` commands.
+function passingRecipes() {
+  put('fixtures/junit.xml', junit(passing(3)));
+  put('fixtures/mutation.json', mutationReport({ Killed: 9, Survived: 1 }));
+  return {
+    install: ['log install'],
+    'format-check': ['log format-check'],
+    lint: ['log lint'],
+    test: ['log test', 'copy fixtures/junit.xml reports/tests/junit.xml'],
+    mutation: ['log mutation', 'copy fixtures/mutation.json reports/mutation/mutation.json'],
+  };
+}
+
+function product(recipes, settings) {
+  const lines = ['set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]', ''];
+  for (const [name, commands] of Object.entries(recipes)) {
+    lines.push(`${name}:`, ...commands.map((command) => `    node gate.mjs ${command}`), '');
+  }
+  put('justfile', lines.join('\n'));
+  if (settings) put('.fonderie.json', JSON.stringify({ name: 'Example product', ...settings }));
+}
+
+// Variables the CI may set in the environment running these tests, which would change the runner's behaviour.
+const CI_VARIABLES = ['FONDERIE_BASE_REF', 'FONDERIE_FULL_RUN', 'FONDERIE_CHANGED_FILES', 'GITHUB_STEP_SUMMARY'];
+
+async function ci(env = {}) {
+  const stdout = output();
+  const stderr = output();
+  const base = Object.fromEntries(Object.entries(process.env).filter(([key]) => !CI_VARIABLES.includes(key)));
+  const status = await run([], { cwd: repo, env: { ...base, ...env }, stdout, stderr });
+  return { status, stdout: stdout.text, stderr: stderr.text };
+}
+
+// The gate table of the summary: `| <gate> | <result> |` rows.
+function results(text) {
+  const rows = {};
+  for (const [, gate, result] of text.matchAll(/^\| ([a-z-]+) \| (.+) \|$/gm)) {
+    if (gate !== 'gate') rows[gate] = result;
+  }
+  return rows;
+}
+
+const git = (...args) => {
+  const result = spawnSync('git', args, { cwd: repo, encoding: 'utf8' });
+  if (result.status !== 0) throw new Error(`git ${args.join(' ')}: ${result.stderr}`);
+  return result.stdout;
+};
+// A Git repository whose `origin/main` is its first commit, with the product's files ignored by Git.
+function gitProduct(files) {
+  git('init', '--quiet', '--initial-branch=main');
+  git('config', 'user.email', 'test@example.com');
+  git('config', 'user.name', 'Test');
+  put('.gitignore', 'order.log\nchanged.txt\nreports/\n.cache/\nbuild/\n');
+  for (const [file, content] of Object.entries(files)) put(file, content);
+  git('add', '.');
+  git('commit', '--quiet', '-m', 'base');
+  git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+  git('symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
+  git('switch', '--quiet', '-c', 'feature');
+}
+const changed = () => read('changed.txt').trim().split('\n').filter(Boolean).sort();
+
+describe('Requirement: The quality gates run in a fixed order', () => {
+  test('The gates run in order', async () => {
+    const recipes = passingRecipes();
+    product(Object.fromEntries(Object.entries(recipes).reverse()));
+    await ci();
+    assert.deepEqual(order(), GATES);
+  });
+
+  test('Every gate passes', async () => {
+    product(passingRecipes());
+    const result = await ci();
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(results(result.stdout), {
+      install: 'passed',
+      'format-check': 'passed',
+      lint: 'passed',
+      test: 'passed',
+      mutation: 'passed',
+    });
+  });
+
+  test("The product's other checks run last", async () => {
+    product({ ...passingRecipes(), checks: ['log checks'] });
+    const result = await ci();
+    assert.deepEqual(order(), [...GATES, 'checks']);
+    assert.equal(results(result.stdout).checks, 'passed');
+  });
+
+  test('No checks recipe', async () => {
+    product(passingRecipes());
+    const result = await ci();
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(results(result.stdout).install, 'passed');
+    assert.equal(results(result.stdout).checks, undefined);
+  });
+});
+
+describe('Requirement: Every gate runs even after one fails', () => {
+  test('The linter fails', async () => {
+    product({ ...passingRecipes(), lint: ['log lint', 'exit 1'] });
+    const result = await ci();
+    assert.deepEqual(order(), GATES);
+    assert.deepEqual(results(result.stdout), {
+      install: 'passed',
+      'format-check': 'passed',
+      lint: 'failed',
+      test: 'passed',
+      mutation: 'passed',
+    });
+    assert.notEqual(result.status, 0);
+  });
+});
+
+describe('Requirement: A failed install stops the run', () => {
+  test('Dependencies cannot be installed', async () => {
+    product({ ...passingRecipes(), install: ['log install', 'exit 1'] });
+    const result = await ci();
+    assert.deepEqual(order(), ['install']);
+    assert.equal(results(result.stdout).install, 'failed');
+    assert.notEqual(result.status, 0);
+  });
+});
+
+describe('Requirement: Missing gate recipes stop the run before any gate', () => {
+  const ask = (gate) => `add a \`${gate}\` recipe to the justfile, or skip the gate in .fonderie.json`;
+
+  test('No lint recipe', async () => {
+    const recipes = passingRecipes();
+    delete recipes.lint;
+    product(recipes);
+    const result = await ci();
+    assert.deepEqual(order(), []);
+    assert.notEqual(result.status, 0);
+    assert.ok(result.stderr.includes(ask('lint')), result.stderr);
+  });
+
+  test('Several recipes missing', async () => {
+    product({ install: ['log install'] });
+    const result = await ci();
+    assert.deepEqual(order(), []);
+    assert.notEqual(result.status, 0);
+    for (const gate of ['format-check', 'lint', 'test', 'mutation']) {
+      assert.ok(result.stderr.includes(ask(gate)), `${gate}: ${result.stderr}`);
+    }
+  });
+
+  test('A skipped gate needs no recipe', async () => {
+    const recipes = passingRecipes();
+    delete recipes.mutation;
+    product(recipes, { skippedGates: { mutation: 'documentation only, no code' } });
+    const result = await ci();
+    assert.ok(!result.stderr.includes('`mutation` recipe'), result.stderr);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(results(result.stdout).install, 'passed');
+  });
+
+  test('No install recipe', async () => {
+    const recipes = passingRecipes();
+    delete recipes.install;
+    product(recipes);
+    const result = await ci();
+    assert.deepEqual(order(), []);
+    assert.notEqual(result.status, 0);
+    assert.ok(result.stderr.includes('add an `install` recipe to the justfile'), result.stderr);
+    assert.ok(!result.stderr.includes('add an `install` recipe to the justfile, or skip'), result.stderr);
+  });
+});
+
+describe('Requirement: A maintainer can skip a gate on purpose', () => {
+  test('Mutation testing skipped for a documentation-only product', async () => {
+    product(passingRecipes(), { skippedGates: { mutation: 'documentation only, no code' } });
+    const result = await ci();
+    assert.ok(!order().includes('mutation'));
+    assert.equal(results(result.stdout).mutation, 'skipped: documentation only, no code');
+    assert.equal(result.status, 0, result.stderr);
+  });
+});
+
+describe('Requirement: Invalid gate settings stop the run before any gate', () => {
+  const refuses = async (settings, message) => {
+    product(passingRecipes(), settings);
+    const result = await ci();
+    assert.deepEqual(order(), []);
+    assert.notEqual(result.status, 0);
+    assert.ok(result.stderr.includes(message), result.stderr);
+  };
+
+  test('Minimum out of range', () =>
+    refuses({ mutationMinimum: 120 }, 'mutationMinimum must be a number from 0 to 100'));
+
+  test('Minimum written as text', () =>
+    refuses({ mutationMinimum: '90' }, 'mutationMinimum must be a number from 0 to 100'));
+
+  test('Skipping a gate that cannot be skipped', () =>
+    refuses(
+      { skippedGates: { install: 'nothing to install' } },
+      'skippedGates: install cannot be skipped (format-check, lint, test, mutation can)',
+    ));
+
+  test('Skipping without a reason', () =>
+    refuses({ skippedGates: { lint: '' } }, 'skippedGates: give the reason for skipping lint'));
+});
+
+describe('Requirement: Evidence comes from the current run only', () => {
+  test('A test report left by an earlier run', async () => {
+    product({ ...passingRecipes(), test: ['log test'] });
+    put('reports/tests/old.xml', junit(passing(3)));
+    const result = await ci();
+    assert.equal(results(result.stdout).test, 'failed: no test report in reports/tests/');
+  });
+});
+
+describe('Requirement: The tests leave a JUnit XML report', () => {
+  const withReport = (xml) => {
+    put('fixtures/results.xml', xml);
+    product({ ...passingRecipes(), test: ['copy fixtures/results.xml reports/tests/results.xml'] });
+  };
+
+  test('Passing tests', async () => {
+    withReport(junit([...passing(10), ['slow one', 'skipped'], ['slow two', 'skipped']]));
+    const result = await ci();
+    assert.equal(results(result.stdout).test, 'passed');
+    assert.match(result.stdout, /^Tests: 10 passed, 0 failed, 2 skipped$/m);
+  });
+
+  test('The test recipe fails', async () => {
+    put('fixtures/results.xml', junit(passing(5)));
+    product({ ...passingRecipes(), test: ['copy fixtures/results.xml reports/tests/results.xml', 'exit 1'] });
+    const result = await ci();
+    assert.equal(results(result.stdout).test, 'failed');
+  });
+
+  test('A failed test', async () => {
+    withReport(junit([...passing(3), ['rejects an empty name', 'failed']]));
+    const result = await ci();
+    assert.equal(results(result.stdout).test, 'failed');
+    assert.match(result.stdout, /^Failed tests:\n- rejects an empty name$/m);
+  });
+
+  test('A test with an error', async () => {
+    withReport(junit([...passing(3), ['reads the settings', 'error']]));
+    const result = await ci();
+    assert.equal(results(result.stdout).test, 'failed');
+    assert.match(result.stdout, /^Tests: 3 passed, 1 failed, 0 skipped$/m);
+  });
+
+  test('No test report', async () => {
+    product({ ...passingRecipes(), test: ['log test'] });
+    const result = await ci();
+    assert.equal(results(result.stdout).test, 'failed: no test report in reports/tests/');
+  });
+
+  test('A report that is not XML', async () => {
+    withReport('not xml');
+    const result = await ci();
+    assert.equal(results(result.stdout).test, 'failed: reports/tests/results.xml is not valid XML');
+  });
+
+  test('No test ran', async () => {
+    withReport(
+      junit([
+        ['a', 'skipped'],
+        ['b', 'skipped'],
+        ['c', 'skipped'],
+      ]),
+    );
+    const result = await ci();
+    assert.equal(results(result.stdout).test, 'failed: no test ran');
+  });
+
+  test('Several report files', async () => {
+    put('fixtures/one.xml', junit(passing(4, 'one'), 'one'));
+    put('fixtures/two.xml', junit(passing(3, 'two'), 'two'));
+    product({
+      ...passingRecipes(),
+      test: ['copy fixtures/one.xml reports/tests/one.xml', 'copy fixtures/two.xml reports/tests/nested/two.xml'],
+    });
+    const result = await ci();
+    assert.equal(results(result.stdout).test, 'passed');
+    assert.match(result.stdout, /^Tests: 7 passed, 0 failed, 0 skipped$/m);
+  });
+
+  // The dialects of the most used test tools, as they write them; the runner counts their test cases the same way.
+  const DIALECTS = {
+    vitest: `<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="3" failures="1" errors="0" time="0.5">
+    <testsuite name="tests/a.test.mjs" timestamp="2026-12-14T10:00:00.000Z" hostname="host" tests="3" failures="1" errors="0" skipped="1" time="0.2">
+        <testcase classname="tests/a.test.mjs" name="a &gt; adds" time="0.01">
+        </testcase>
+        <testcase classname="tests/a.test.mjs" name="a &gt; rejects" time="0.02">
+            <failure message="expected 1 to be 2" type="AssertionError">
+AssertionError: expected 1 to be 2
+            </failure>
+        </testcase>
+        <testcase classname="tests/a.test.mjs" name="a &gt; later" time="0">
+            <skipped/>
+        </testcase>
+    </testsuite>
+</testsuites>`,
+    jest: `<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="jest tests" tests="3" failures="1" errors="0" time="1.2">
+  <testsuite name="a" errors="0" failures="1" skipped="1" timestamp="2026-12-14T10:00:00" time="0.8" tests="3">
+    <testcase classname="a adds" name="a adds" time="0.01">
+    </testcase>
+    <testcase classname="a rejects" name="a rejects" time="0.02">
+      <failure>Error: expect(received).toBe(expected)</failure>
+    </testcase>
+    <testcase classname="a later" name="a later" time="0">
+      <skipped/>
+    </testcase>
+  </testsuite>
+</testsuites>`,
+    pytest: `<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="1" tests="3" time="0.1" timestamp="2026-12-14T10:00:00" hostname="host"><testcase classname="tests.test_a" name="test_adds" time="0.001" /><testcase classname="tests.test_a" name="test_rejects" time="0.001"><failure message="assert 1 == 2">def test_rejects():
+&gt;       assert 1 == 2
+E       assert 1 == 2</failure></testcase><testcase classname="tests.test_a" name="test_later" time="0.000"><skipped type="pytest.skip" message="later">tests/test_a.py:9: later</skipped></testcase></testsuite></testsuites>`,
+    surefire: `<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" name="com.example.ATest" time="0.05" tests="3" errors="0" skipped="1" failures="1">
+  <properties>
+    <property name="java.version" value="21"/>
+  </properties>
+  <testcase name="adds" classname="com.example.ATest" time="0.01"/>
+  <testcase name="rejects" classname="com.example.ATest" time="0.02">
+    <failure message="expected: &lt;2&gt; but was: &lt;1&gt;" type="org.opentest4j.AssertionFailedError"><![CDATA[org.opentest4j.AssertionFailedError: expected: <2> but was: <1>]]></failure>
+  </testcase>
+  <testcase name="later" classname="com.example.ATest" time="0">
+    <skipped/>
+  </testcase>
+</testsuite>`,
+    nextest: `<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="nextest-run" tests="3" failures="1" errors="0" uuid="0" timestamp="2026-12-14T10:00:00+00:00" time="0.1">
+    <testsuite name="example" tests="3" disabled="1" errors="0" failures="1">
+        <testcase name="tests::adds" classname="example" timestamp="2026-12-14T10:00:00+00:00" time="0.01">
+        </testcase>
+        <testcase name="tests::rejects" classname="example" timestamp="2026-12-14T10:00:00+00:00" time="0.01">
+            <failure type="test failure">thread 'tests::rejects' panicked</failure>
+            <system-out>running 1 test</system-out>
+        </testcase>
+        <testcase name="tests::later" classname="example" timestamp="2026-12-14T10:00:00+00:00" time="0">
+            <skipped/>
+        </testcase>
+    </testsuite>
+</testsuites>`,
+  };
+
+  for (const [tool, xml] of Object.entries(DIALECTS)) {
+    test(`Reads the JUnit report of ${tool}`, async () => {
+      withReport(xml);
+      const result = await ci();
+      assert.equal(results(result.stdout).test, 'failed');
+      assert.match(result.stdout, /^Tests: 1 passed, 1 failed, 1 skipped$/m);
+    });
+  }
+});
+
+describe('Requirement: Mutation testing leaves a mutation report', () => {
+  const withMutation = (counts, settings) => {
+    put('fixtures/m.json', mutationReport(counts));
+    product({ ...passingRecipes(), mutation: ['copy fixtures/m.json reports/mutation/mutation.json'] }, settings);
+  };
+
+  test('Score at the minimum', async () => {
+    withMutation({ Killed: 8, Timeout: 1, Survived: 1, Ignored: 2 }, { mutationMinimum: 90 });
+    const result = await ci();
+    assert.equal(results(result.stdout).mutation, 'passed');
+    assert.match(result.stdout, /^Mutation score: 90% \(minimum 90%\)$/m);
+  });
+
+  test('Score below the minimum', async () => {
+    withMutation({ Killed: 7, Survived: 2, NoCoverage: 1 }, { mutationMinimum: 90 });
+    const result = await ci();
+    assert.equal(results(result.stdout).mutation, 'failed: mutation score 70% is below the minimum of 90%');
+    assert.notEqual(result.status, 0);
+  });
+
+  test('A score that is not a whole number', async () => {
+    withMutation({ Killed: 2, Survived: 1 }, { mutationMinimum: 60 });
+    const result = await ci();
+    assert.match(result.stdout, /^Mutation score: 66\.67% \(minimum 60%\)$/m);
+  });
+
+  test('The mutation recipe fails on a pull request', async () => {
+    gitProduct({ 'src/a.js': 'a\n' });
+    put('fixtures/m.json', mutationReport({ Killed: 10 }));
+    product({ ...passingRecipes(), mutation: ['copy fixtures/m.json reports/mutation/mutation.json', 'exit 1'] });
+    const result = await ci({ FONDERIE_BASE_REF: 'origin/main' });
+    assert.equal(results(result.stdout).mutation, 'failed');
+  });
+
+  test('No mutant', async () => {
+    withMutation({ Ignored: 3 });
+    const result = await ci();
+    assert.equal(results(result.stdout).mutation, 'passed');
+    assert.match(result.stdout, /^Mutation score: no mutants$/m);
+  });
+
+  test('No mutation report', async () => {
+    product({ ...passingRecipes(), mutation: ['log mutation'] });
+    const result = await ci();
+    assert.equal(results(result.stdout).mutation, 'failed: no mutation report at reports/mutation/mutation.json');
+  });
+
+  test('A report that is not a mutation report', async () => {
+    put('fixtures/m.json', JSON.stringify({ score: 100 }));
+    product({ ...passingRecipes(), mutation: ['copy fixtures/m.json reports/mutation/mutation.json'] });
+    const result = await ci();
+    assert.equal(
+      results(result.stdout).mutation,
+      'failed: reports/mutation/mutation.json is not a mutation-testing report',
+    );
+  });
+
+  test('A report that is not JSON', async () => {
+    put('fixtures/m.json', 'not json');
+    product({ ...passingRecipes(), mutation: ['copy fixtures/m.json reports/mutation/mutation.json'] });
+    const result = await ci();
+    assert.equal(
+      results(result.stdout).mutation,
+      'failed: reports/mutation/mutation.json is not a mutation-testing report',
+    );
+  });
+});
+
+describe('Requirement: The mutation minimum is 90% unless the product sets it', () => {
+  const scoring85 = (settings) => {
+    put('fixtures/m.json', mutationReport({ Killed: 17, Survived: 3 }));
+    product({ ...passingRecipes(), mutation: ['copy fixtures/m.json reports/mutation/mutation.json'] }, settings);
+  };
+
+  test('Default minimum', async () => {
+    scoring85({});
+    const result = await ci();
+    assert.equal(results(result.stdout).mutation, 'failed: mutation score 85% is below the minimum of 90%');
+  });
+
+  test('Minimum set by the product', async () => {
+    scoring85({ mutationMinimum: 80 });
+    const result = await ci();
+    assert.equal(results(result.stdout).mutation, 'passed');
+  });
+});
+
+describe('Requirement: Mutation testing is given the changed files', () => {
+  const recordChanged = () => {
+    const recipes = passingRecipes();
+    product({ ...recipes, mutation: ['changed', ...recipes.mutation.slice(1)] });
+  };
+
+  test('A pull request that changes two files', async () => {
+    gitProduct({ 'src/a.js': 'a\n', 'src/c.js': 'c\n', 'src/e.js': 'e\n' });
+    recordChanged();
+    put('src/a.js', 'a changed\n');
+    put('src/b.js', 'b\n');
+    git('mv', 'src/c.js', 'src/d.js');
+    git('rm', '--quiet', 'src/e.js');
+    git('add', '.');
+    git('commit', '--quiet', '-m', 'change');
+    await ci({ FONDERIE_BASE_REF: 'origin/main' });
+    assert.deepEqual(
+      changed().filter((file) => file.startsWith('src/')),
+      ['src/a.js', 'src/b.js', 'src/d.js'],
+    );
+  });
+
+  test('A local run', async () => {
+    gitProduct({ 'src/a.js': 'a\n' });
+    recordChanged();
+    put('src/a.js', 'a changed\n');
+    git('add', '.');
+    git('commit', '--quiet', '-m', 'change');
+    await ci();
+    assert.ok(changed().includes('src/a.js'), changed().join(', '));
+  });
+
+  test('Uncommitted and untracked files', async () => {
+    gitProduct({ 'src/a.js': 'a\n' });
+    recordChanged();
+    git('add', '.');
+    git('commit', '--quiet', '-m', 'recipes');
+    put('src/a.js', 'a changed\n');
+    put('src/f.js', 'f\n');
+    put('build/out.js', 'out\n');
+    await ci();
+    assert.ok(changed().includes('src/a.js'), changed().join(', '));
+    assert.ok(changed().includes('src/f.js'), changed().join(', '));
+    assert.ok(!changed().includes('build/out.js'), changed().join(', '));
+  });
+
+  test('No base to compare with', async () => {
+    recordChanged();
+    await ci();
+    assert.equal(read('changed.txt'), 'UNSET');
+  });
+
+  test('An unknown base', async () => {
+    gitProduct({ 'src/a.js': 'a\n' });
+    recordChanged();
+    const result = await ci({ FONDERIE_BASE_REF: 'origin/release' });
+    assert.deepEqual(order(), []);
+    assert.notEqual(result.status, 0);
+    assert.ok(result.stderr.includes('FONDERIE_BASE_REF origin/release is not a known ref'), result.stderr);
+  });
+});
+
+describe('Requirement: The default branch runs every mutant without enforcing the minimum', () => {
+  test('A merge into a product with old, poorly tested code', async () => {
+    gitProduct({ 'src/a.js': 'a\n' });
+    put('fixtures/m.json', mutationReport({ Killed: 6, Survived: 4 }));
+    product({ ...passingRecipes(), mutation: ['changed', 'copy fixtures/m.json reports/mutation/mutation.json'] });
+    const result = await ci({ FONDERIE_BASE_REF: 'origin/main', FONDERIE_FULL_RUN: 'true' });
+    assert.equal(read('changed.txt'), 'UNSET');
+    assert.match(result.stdout, /^Mutation score: 60% \(minimum not applied to a full run\)$/m);
+    assert.equal(results(result.stdout).mutation, 'passed');
+    assert.equal(result.status, 0, result.stderr);
+  });
+
+  test('Mutation testing crashes on the default branch', async () => {
+    product({ ...passingRecipes(), mutation: ['exit 1'] });
+    const result = await ci({ FONDERIE_FULL_RUN: 'true' });
+    assert.equal(results(result.stdout).mutation, 'failed');
+    assert.notEqual(result.status, 0);
+  });
+});
+
+describe('Requirement: One summary, locally and in CI', () => {
+  test('Summary in a GitHub run', async () => {
+    put('fixtures/results.xml', junit([...passing(2), ['rejects an empty name', 'failed']]));
+    product({ ...passingRecipes(), test: ['copy fixtures/results.xml reports/tests/results.xml'] });
+    const summary = join(repo, 'step-summary.md');
+    writeFileSync(summary, '');
+    const result = await ci({ GITHUB_STEP_SUMMARY: summary });
+    const written = readFileSync(summary, 'utf8');
+    assert.deepEqual(results(written), results(result.stdout));
+    assert.equal(results(written).test, 'failed');
+    assert.match(written, /^- rejects an empty name$/m);
+  });
+
+  test('The same verdict on every platform', async () => {
+    put('fixtures/results.xml', 'not xml');
+    product({ ...passingRecipes(), test: ['copy fixtures/results.xml reports/tests/results.xml'] });
+    const result = await ci();
+    // Paths in the summary use forward slashes whatever the platform, so Windows and Linux print the same summary.
+    assert.equal(results(result.stdout).test, 'failed: reports/tests/results.xml is not valid XML');
+    assert.ok(!result.stdout.includes('\\'), result.stdout);
+  });
+
+  test('Gates not run after a failed install', async () => {
+    product({ ...passingRecipes(), install: ['exit 1'] });
+    const result = await ci();
+    assert.deepEqual(results(result.stdout), {
+      install: 'failed',
+      'format-check': 'not run',
+      lint: 'not run',
+      test: 'not run',
+      mutation: 'not run',
+    });
+  });
+});
