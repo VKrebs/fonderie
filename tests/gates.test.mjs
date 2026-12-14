@@ -307,6 +307,9 @@ describe('Requirement: Invalid gate settings stop the run before any gate', () =
 
   test('Skipping without a reason', () =>
     refuses({ skippedGates: { lint: '' } }, 'skippedGates: give the reason for skipping lint'));
+
+  test('Skipping with a blank reason', () =>
+    refuses({ skippedGates: { lint: '   ' } }, 'skippedGates: give the reason for skipping lint'));
 });
 
 describe('Requirement: Evidence comes from the current run only', () => {
@@ -386,6 +389,58 @@ describe('Requirement: The tests leave a JUnit XML report', () => {
     const result = await ci();
     assert.equal(results(result.stdout).test, 'passed');
     assert.match(result.stdout, /^Tests: 7 passed, 0 failed, 0 skipped$/m);
+  });
+
+  test('A report with comments and test output', async () => {
+    withReport(`<?xml version="1.0"?>
+<!-- written by <tool> -->
+<testsuites>
+  <testsuite name="s">
+    <testcase name="prints" classname="s"><system-out><![CDATA[a <b> c]]></system-out></testcase>
+    <testcase name="logs" classname="s"><system-err>warning</system-err></testcase>
+    <testcase name="later" classname="s"><skipped/></testcase>
+  </testsuite>
+</testsuites>`);
+    const result = await ci();
+    assert.equal(results(result.stdout).test, 'passed');
+    assert.match(result.stdout, /^Tests: 2 passed, 0 failed, 1 skipped$/m);
+  });
+
+  test('Failed test names are shown as written', async () => {
+    withReport(`<testsuites><testsuite name="s">
+  <testcase name="rejects &quot;&lt;b&gt;&quot; &amp; &#39;x&#39; &#x41;"><failure/></testcase>
+  <testcase name='quoted &apos;name&apos;'><failure/></testcase>
+</testsuite></testsuites>`);
+    const result = await ci();
+    assert.match(result.stdout, /^Failed tests:\n- rejects "<b>" & 'x' A\n- quoted 'name'$/m);
+  });
+
+  test('A report with mismatched or unescaped tags is not valid XML', async () => {
+    for (const xml of [
+      '<testsuites><testsuite><testcase name="a"></testsuite></testcase></testsuites>',
+      '<testsuites><testsuite><testcase name="a"><failure>1 < 2</failure></testcase></testsuite></testsuites>',
+      '<testsuites><testsuite><testcase name="a"/></testsuite attribute="x"></testsuites>',
+      '<testsuites><testsuite><testcase name="a"/></testsuite/></testsuites>',
+    ]) {
+      withReport(xml);
+      const result = await ci();
+      assert.equal(results(result.stdout).test, 'failed: reports/tests/results.xml is not valid XML', xml);
+    }
+  });
+
+  test('Only XML files count', async () => {
+    put('fixtures/results.xml', junit(passing(2)));
+    put('fixtures/summary.json', '{ "not": "xml" }');
+    product({
+      ...passingRecipes(),
+      test: [
+        'copy fixtures/results.xml reports/tests/results.xml',
+        'copy fixtures/summary.json reports/tests/summary.json',
+      ],
+    });
+    const result = await ci();
+    assert.equal(results(result.stdout).test, 'passed');
+    assert.match(result.stdout, /^Tests: 2 passed, 0 failed, 0 skipped$/m);
   });
 
   // The dialects of the most used test tools, as they write them; the runner counts their test cases the same way.
@@ -526,6 +581,26 @@ describe('Requirement: Mutation testing leaves a mutation report', () => {
       'failed: reports/mutation/mutation.json is not a mutation-testing report',
     );
   });
+
+  test('Reports that are not mutation-testing reports', async () => {
+    const mutant = { id: '1', status: 'Killed' };
+    for (const report of [
+      null,
+      { files: { 'a.js': { mutants: [mutant] } } },
+      { schemaVersion: '2', files: [{ mutants: [mutant] }] },
+      { schemaVersion: '2', files: { 'a.js': { mutants: 'none' } } },
+      { schemaVersion: '2', files: { 'a.js': null } },
+    ]) {
+      put('fixtures/m.json', JSON.stringify(report));
+      product({ ...passingRecipes(), mutation: ['copy fixtures/m.json reports/mutation/mutation.json'] });
+      const result = await ci();
+      assert.equal(
+        results(result.stdout).mutation,
+        'failed: reports/mutation/mutation.json is not a mutation-testing report',
+        JSON.stringify(report),
+      );
+    }
+  });
 });
 
 describe('Requirement: The mutation minimum is 90% unless the product sets it', () => {
@@ -597,6 +672,26 @@ describe('Requirement: Mutation testing is given the changed files', () => {
     recordChanged();
     await ci();
     assert.equal(read('changed.txt'), 'UNSET');
+  });
+
+  test('Changes made on the base branch are not listed', async () => {
+    gitProduct({ 'src/a.js': 'a\n', 'src/z.js': 'z\n' });
+    recordChanged();
+    put('src/a.js', 'a changed\n');
+    git('add', 'src/a.js');
+    git('commit', '--quiet', '-m', 'branch change');
+    // The base branch moves on after the branch started.
+    git('switch', '--quiet', 'main');
+    put('src/z.js', 'z changed on main\n');
+    git('add', 'src/z.js');
+    git('commit', '--quiet', '-m', 'main change');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    git('switch', '--quiet', 'feature');
+    await ci({ FONDERIE_BASE_REF: 'origin/main' });
+    assert.deepEqual(
+      changed().filter((file) => file.startsWith('src/')),
+      ['src/a.js'],
+    );
   });
 
   test('An unknown base', async () => {
