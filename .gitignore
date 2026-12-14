@@ -4,5 +4,9 @@
 /.agents/
 /.claude/skills/
 /skills-lock.json
+# Development tools (`npm ci`), their state kept between CI runs, and their reports published by CI
+/node_modules/
+/.cache/
+/reports/
 .DS_Store
 Thumbs.db

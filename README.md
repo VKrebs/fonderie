@@ -20,7 +20,8 @@ Early development, no release yet: GitHub and Claude Code are supported today. W
 | `.github/workflows/fonderie.yml`, `.github/fonderie/`, `.fonderie.json`, `.github/rulesets/` | Fonderie adopted in itself, like any product, plus a ruleset requiring its canary |
 | `skills/` | Agent skills published by Fonderie (Agent Skills format), including `adopt-fonderie` which installs Fonderie into a repository |
 | `.claude/` | Claude Code adapter: the two reviewer subagents used by `peer-review` |
-| `justfile`, `mise.toml` | Fonderie's own product contract: `just ci` checks its installed files, `just setup` installs its skills, `just canary` tests what it installs |
+| `justfile`, `mise.toml` | Fonderie's own product contract: `just ci` runs its quality gates and checks its installed files, `just setup` installs its skills, `just canary` tests what it installs |
+| `tests/`, `package.json` | Tests of the shipped scripts, and the development tools `just ci` runs (never shipped to products) |
 
 ## Prerequisites
 
