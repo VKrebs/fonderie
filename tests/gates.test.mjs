@@ -421,6 +421,10 @@ describe('Requirement: The tests leave a JUnit XML report', () => {
       '<testsuites><testsuite><testcase name="a"><failure>1 < 2</failure></testcase></testsuite></testsuites>',
       '<testsuites><testsuite><testcase name="a"/></testsuite attribute="x"></testsuites>',
       '<testsuites><testsuite><testcase name="a"/></testsuite/></testsuites>',
+      '<testsuites><testsuite><testcase name="a"/></testsuite>',
+      '<testsuite><testcase name="a"/></testsuite><testsuite><testcase name="b"/></testsuite>',
+      '<testsuites><testsuite><testcase name="a"/></testsuite></testsuites> trailing text',
+      '<testsuites><testcase name="a"/><</testsuites>',
     ]) {
       withReport(xml);
       const result = await ci();
@@ -590,6 +594,8 @@ describe('Requirement: Mutation testing leaves a mutation report', () => {
       { schemaVersion: '2', files: [{ mutants: [mutant] }] },
       { schemaVersion: '2', files: { 'a.js': { mutants: 'none' } } },
       { schemaVersion: '2', files: { 'a.js': null } },
+      { schemaVersion: '2', files: { 'a.js': { mutants: [{ id: '1' }] } } },
+      { schemaVersion: '2', files: { 'a.js': { mutants: ['Killed'] } } },
     ]) {
       put('fixtures/m.json', JSON.stringify(report));
       product({ ...passingRecipes(), mutation: ['copy fixtures/m.json reports/mutation/mutation.json'] });
