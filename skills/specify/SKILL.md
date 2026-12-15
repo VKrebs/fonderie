@@ -31,7 +31,7 @@ A good specification is the result of decisions, not of guesses. This skill inte
 ## Writing the proposal
 
 1. Summarise the decisions and ask the user to confirm that nothing is missing.
-2. Create the OpenSpec change (OpenSpec's `openspec-propose` skill, or the `openspec` CLI): a proposal, specification deltas (ADDED / MODIFIED / REMOVED) and tasks.
+2. Create the OpenSpec change (OpenSpec's `openspec-propose` skill, or the `openspec` CLI): a proposal, specification deltas (ADDED / MODIFIED / REMOVED) and tasks. A task is work done and checked on the branch before the pull request. Green CI is never a task, since the merge gate requires it, and a check that only the forge's CI can show (a job summary, a cache) goes in the pull request's "How to review" section, not in the tasks.
 3. Write each scenario as Given / When / Then, with concrete values and one observable behaviour per scenario.
 4. Keep implementation details out of the specification unless they are part of an external contract.
 5. When a decision of this change passes the ADR test (hard to reverse, surprising without context, the result of a real trade-off; a stack choice always does), write the ADR now with the `write-adr` skill, with status `proposed`. It ships with the specification, so the user reviews the decision with it; the change that implements it sets the status to `accepted`.

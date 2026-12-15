@@ -24,14 +24,14 @@ The human approves the tests, then the code has to satisfy them. This skill keep
 ## 2. Implement
 
 1. Implement the smallest change that makes one test pass, run the tests, then move to the next. Keep the steps small, and follow the "Code" section of `CONTRIBUTING.md` and the product's own conventions.
-2. Never change an approved test to make it pass. If a test looks wrong, or the specification turns out to be incomplete, stop and ask: the fix may belong in the specification. A test change the user approves goes in its own `test:` commit, like the first ones.
+2. Never change an approved test to make it pass. If a test looks wrong, or the specification turns out to be incomplete, stop and ask: the fix may belong in the specification. Changing or removing an approved test, or testing a new scenario, needs the user's approval and goes in its own `test:` commit, like the first ones. Adding tests or cases to a scenario already approved needs no new approval: they go in the commit that needs them.
 3. Name and justify every new dependency, and check the licenses of the transitive ones too: OSI-approved for code (no BSL or SSPL), CC0 or CC-BY-4.0 also allowed for data-only packages.
-4. Run `just ci` until it is green: every quality gate passes, and the mutation score of the changed code reaches the product's minimum. A surviving mutant gets a test of behaviour the specification already requires, or an exclusion with its reason when it changes nothing anyone relies on. Never skip a gate or lower the minimum to make the run pass: that is the maintainer's decision.
-5. Update the documentation that the change makes wrong, set the ADRs this change proposed to `accepted`, and tick the tasks in the OpenSpec change. Tick a task only once its verification has passed: a task verified by CI on GitHub is ticked after CI is green, in a follow-up commit.
+4. Run `just ci` until it is green: every quality gate passes, and the mutation score of the changed code reaches the product's minimum. Below the minimum, add tests of behaviour the specification already requires; exclude a mutant, with its reason, only when it changes nothing anyone relies on. Once the minimum is reached, leave the surviving mutants alone: no triage, no new exclusion, no list in the pull request. Never skip a gate or lower the minimum to make the run pass: that is the maintainer's decision.
+5. Update the documentation that the change makes wrong, set the ADRs this change proposed to `accepted`, and tick the tasks in the OpenSpec change once their verification has passed.
 
 ## 3. Hand over
 
 1. Run the `peer-review` skill and fix or answer every finding.
 2. Archive the OpenSpec change on the branch (OpenSpec's `openspec-archive-change` skill, or the `openspec` CLI), so the main specification is updated by the same merge.
-3. Commit with Conventional Commits, push, and open one pull request for the whole change (specification, ADRs, tests and code). Fill every section of the pull request template (`.github/pull_request_template.md`), and tick only the checklist items that are true.
+3. Commit with Conventional Commits, push, and open one pull request for the whole change (specification, ADRs, tests and code). Fill every section of the pull request template (`.github/pull_request_template.md`), and tick only the checklist items that are true. Open an issue for each follow-up.
 4. **Never merge on your own initiative.** A human decides the merge; merge only on their explicit go for this pull request, once its checks pass.
