@@ -1,24 +1,10 @@
 # Fonderie skills
 
-Skills that Fonderie teaches coding agents, in the open [Agent Skills](https://agentskills.io/) format: one folder per skill, each with a `SKILL.md`. This folder is the source of truth for the vendor-neutral agent contract (see the principles in `docs/explanation/principles.md`).
+Skills that Fonderie teaches coding agents, in the open [Agent Skills](https://agentskills.io/) format: one folder per skill, each with a `SKILL.md`. This folder is the source of truth for the vendor-neutral agent contract. Each skill says when to use it in its `description`; the workflow in [`CONTRIBUTING.md`](../CONTRIBUTING.md) says which one each step needs.
 
 ## Install
 
-Install them with the [skills CLI](https://github.com/vercel-labs/skills), then run `adopt-fonderie`: see [`docs/how-to/adopt-fonderie.md`](../docs/how-to/adopt-fonderie.md).
-
-## Skills
-
-| Skill | Use it when |
-| --- | --- |
-| [`discover-product`](discover-product/SKILL.md) | Starting a product: capture vision, users, scope and the domain glossary |
-| [`specify`](specify/SKILL.md) | An idea for a change needs to become an agreed OpenSpec proposal |
-| [`review-spec`](review-spec/SKILL.md) | A proposal is drafted and must be checked before tests are written |
-| [`implement-change`](implement-change/SKILL.md) | An approved change must be built: tests first, human approval, then code |
-| [`peer-review`](peer-review/SKILL.md) | A branch is ready for review, before the pull request |
-| [`write-adr`](write-adr/SKILL.md) | A decision may deserve an ADR |
-| [`adopt-fonderie`](adopt-fonderie/SKILL.md) | Installing Fonderie into a repository, or refreshing it after an update |
-
-The workflow they form: `adopt-fonderie` and `discover-product` once, then for each change `specify` → `review-spec` → `implement-change` (which ends with `peer-review`), and `write-adr` whenever a decision qualifies.
+Install them with the [skills CLI](https://github.com/vercel-labs/skills), then run `adopt-fonderie`: see the [README](../README.md#adopt-fonderie-in-a-repository).
 
 ## Acknowledgements
 

@@ -72,6 +72,8 @@ No dates; each arrives when a product needs it.
 - **Stack-agnostic.** Fonderie knows a product only through the product contract.
 - **Forge-neutral.** GitHub and GitLab are both target forges; what is specific to one forge is kept apart from the rest.
 - **Agent-neutral.** Agents work through a neutral contract (instructions, specifications and skills in open formats); what is specific to one agent is a thin adapter.
+- **Every component is replaceable.** Components meet at standard interfaces (OCI images, OpenAPI, OpenTelemetry, Markdown, Git), so changing or removing one touches one place.
+- **Fonderie runs like a product.** It adopts itself and uses everything it provides: its installed CI, specifications and reviewers.
 - **Platforms.** Maintainers and contributors work on Windows, macOS or Linux.
 - **Budget.** Everything works on the forges' free tiers. Paid forge features (for example branch protection on a private GitHub repository) are optional, chosen by the maintainer when adopting.
 - **Privacy.** Fonderie collects no data about the products and people that use it, and turns off the telemetry of the tools it runs.

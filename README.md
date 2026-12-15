@@ -14,8 +14,9 @@ Early development, no release yet: GitHub and Claude Code are supported today. W
 | --- | --- |
 | `AGENTS.md` | Entry point for agents and humans |
 | `CONTRIBUTING.md` | How we work |
-| `docs/explanation/principles.md` | Scope and principles |
-| `docs/` | Documentation (Diátaxis); `docs/adr/` holds the decisions that are expensive to reverse (MADR 4.0.0) |
+| `docs/product/` | Vision (problem, users, scope, constraints) and glossary |
+| `docs/adr/` | Decisions that are expensive to reverse (MADR 4.0.0) |
+| `openspec/` | What Fonderie's scripts must do: the specifications, and the changes in progress |
 | `.github/workflows/ci.yml` | Fonderie's own CI: installs Fonderie into an empty example product and runs the installed CI on it (canary) |
 | `.github/workflows/fonderie.yml`, `.github/fonderie/`, `.fonderie.json`, `.github/rulesets/` | Fonderie adopted in itself, like any product, plus a ruleset requiring its canary |
 | `skills/` | Agent skills published by Fonderie (Agent Skills format), including `adopt-fonderie` which installs Fonderie into a repository |
@@ -30,7 +31,20 @@ Early development, no release yet: GitHub and Claude Code are supported today. W
 
 ## Adopt Fonderie in a repository
 
-Install Fonderie's skills with the skills CLI, then run the `adopt-fonderie` skill: see [`docs/how-to/adopt-fonderie.md`](docs/how-to/adopt-fonderie.md), which also covers updates.
+Works the same for a new repository and for an existing one.
+
+1. On Windows, turn on Developer Mode and run `git config --global core.symlinks true` first. The skills CLI and OpenSpec put the skills in `.agents/skills/` and link the agent folders to them (for Claude Code, `.claude/skills/`): without symbolic links, the links break, switching branches can fail, and the skills end up committed twice.
+2. Install Fonderie's skills for your agents (here Claude Code):
+
+   ```sh
+   npx skills@1 add vkrebs/fonderie --skill "*" -a claude-code
+   ```
+
+   Keep the double quotes around `*`: they work in PowerShell, the Windows command prompt and Unix shells, whereas single quotes are passed literally by the Windows command prompt. The skills CLI collects anonymous usage data; set `DO_NOT_TRACK=1` to turn it off.
+
+3. Ask your agent to run the `adopt-fonderie` skill. It guides you through the rest, from the settings to the protection of the default branch.
+
+To update Fonderie in a product, run `just update-fonderie`, then ask your agent to run `adopt-fonderie` again.
 
 ## License
 
