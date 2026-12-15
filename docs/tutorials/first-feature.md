@@ -1,6 +1,6 @@
 # Take a first change end to end
 
-This tutorial takes a small change from an OpenSpec proposal to `main`: written by an agent, reviewed by both reviewer agents, with green CI. Each step uses a Fonderie skill.
+This tutorial takes a small change from an OpenSpec proposal to `main`: written by an agent, reviewed by reviewer agents with a fresh context, with green CI. Each step uses a Fonderie skill.
 
 ## Before you start
 
@@ -24,7 +24,7 @@ After your approval, `implement-change` implements the change. For this first ch
 
 ## 4. Review
 
-`implement-change` ends with the `peer-review` skill: reviewers with a fresh context review the diff, two (security; quality and architecture) when it touches code or CI, one combined reviewer otherwise. Decide, for each finding, whether it is fixed or answered.
+`implement-change` ends with the `peer-review` skill: reviewers with a fresh context review the diff, two (security; quality and architecture) when it touches anything that runs, one combined reviewer otherwise. Decide, for each finding, whether it is fixed or answered.
 
 ## 5. Merge
 
