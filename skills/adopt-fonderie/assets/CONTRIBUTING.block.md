@@ -5,9 +5,9 @@ This guide is for humans and agents alike. This block is maintained by [Fonderie
 Each step has a skill ([list in Fonderie](https://github.com/vkrebs/fonderie/tree/main/skills)). Call it by name.
 
 1. **Specify** with `specify`: an OpenSpec proposal with Given / When / Then scenarios, checked with `review-spec` before anything else.
-2. **Tests first** with `implement-change`: the tests that encode the scenarios are written and shown failing, then the agent stops. A human approves the tests.
+2. **Tests first** with `implement-change`: the tests that encode the scenarios are written and shown failing, then the agent stops. A human approves the tests. Changing or removing an approved test, or testing a new scenario, needs approval again; adding tests or cases to an approved scenario does not.
 3. **Implement** the smallest change that makes the approved tests pass, until `just ci` is green.
-4. **Review** with `peer-review`: two reviewers with a fresh context, security and quality. Every finding is fixed or answered in writing in the pull request.
+4. **Review** with `peer-review`, by reviewers with a fresh context: two (security and quality) when the diff touches anything that runs, one combined reviewer for documentation, specifications and other text, none when the diff changes no meaning. Every finding is fixed or answered in writing in the pull request.
 5. **Archive** the OpenSpec change on the branch, once the implementation is done, so the main specification is updated by the same merge.
 6. **Pull request.** One change, one pull request: the specification, its ADRs, the tests and the code together, on a short-lived branch, with green CI. The human approves the specification and the tests in the conversation, before the code exists. A human decides every merge: an agent merges only on the human's explicit go for that pull request, once its checks pass.
 
@@ -59,7 +59,7 @@ Formatting and everything else a tool can check is enforced by the stack's forma
 - Every scenario is covered by an automated test that runs in `just ci`.
 - Integration tests use real dependencies (for example a database started by Testcontainers), not mocks.
 - Mutation testing has a minimum score, so a test suite that would miss a broken behaviour fails the CI. It stays fast: it mutates only the changed files, runs each mutant against the tests that cover it where the tool supports it, and keeps its incremental state in `.cache/`. Its reports go to `reports/`, which CI publishes with the run.
-- A surviving mutant is fixed with a test of behaviour the specification already requires. A mutant that changes nothing anyone relies on (an equivalent mutant, log or diagnostic text) is excluded where it occurs, with a comment giving the reason. Never add a requirement or rewrite code only to kill a mutant.
+- The minimum is the rule. Below it, add tests of behaviour the specification already requires; a mutant that changes nothing anyone relies on (an equivalent mutant, log or diagnostic text) may be excluded where it occurs, with a comment giving the reason. Once the minimum is reached, leave the surviving mutants alone. Never add a requirement or rewrite code only to kill a mutant.
 - When the product stores data, schema migrations stay compatible with the previous version of the code (expand/contract): add, migrate, then remove in a later release. Never drop or rename something in use directly, and never roll back by reverting a migration.
 
 ## Dependencies and secrets
