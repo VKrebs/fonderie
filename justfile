@@ -41,8 +41,10 @@ setup:
     npx skills@1 add ./skills --skill "*" -a claude-code -y
     npx --yes @fission-ai/openspec@2 init --tools claude --scope project --no-animation
 
-# Install Fonderie into an example product in _canary/ and check that a second run changes nothing, as the CI does.
+# Install Fonderie into an empty example product in _canary/ and check that a second run changes nothing, as the CI
+# does. The folder is emptied first, so an earlier run never changes the result.
 canary:
+    node -e "require('node:fs').rmSync('_canary', { recursive: true, force: true })"
     node skills/adopt-fonderie/scripts/sync.mjs --target _canary --name "Example product"
     node skills/adopt-fonderie/scripts/sync.mjs --target _canary --check
 
