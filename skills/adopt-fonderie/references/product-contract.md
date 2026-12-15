@@ -1,19 +1,21 @@
 # Product contract and installed files
 
-## The contract (ADR-0001)
+Everything Fonderie knows about a product, and what the files Fonderie installs do with it. This reference travels with the skill, so it always matches the release of Fonderie the product adopted.
 
-Fonderie's CI knows a product only through this contract, whatever its stack:
+## The contract
+
+Fonderie's CI knows a product only through this contract, whatever its stack (Fonderie ADR-0001):
 
 | Element | Requirement |
 | --- | --- |
 | `mise.toml` | Declares the product's tools with exact versions (`node = "26.15.0"`, not `node = "26"`), so every machine and every CI run uses the same ones. Renovate proposes the upgrades |
 | Native toolchain files | Allowed when the ecosystem has one (for example `rust-toolchain.toml`) |
 | `justfile` | Declares one recipe per quality gate: `install`, `format-check`, `lint`, `test`, `mutation`, and optionally `checks`. Fonderie's managed block defines `ci`, which runs them |
-| `.github/workflows/fonderie.yml` | Fonderie's CI, installed and refreshed by `adopt-fonderie` (ADR-0002) |
+| `.github/workflows/fonderie.yml` | Fonderie's CI, installed and refreshed by `adopt-fonderie` (Fonderie ADR-0002) |
 
-## Quality gates (ADR-0001)
+## Quality gates
 
-`just ci` runs `.fonderie/gates.mjs`, the gate runner, the same locally and in CI. It reads `.fonderie.json`, checks that every gate that is not skipped has a recipe, empties `reports/tests/` and `reports/mutation/`, runs the recipes in this order, checks their evidence, and prints a summary (also the GitHub job summary in CI). It fails when a gate fails; every gate runs even after another fails, except after a failed `install`.
+`just ci` runs `.fonderie/gates.mjs`, the gate runner, the same locally and in CI. It reads `.fonderie.json`, checks that every gate that is not skipped has a recipe, empties `reports/tests/` and `reports/mutation/`, runs the recipes in this order, checks their evidence, and prints a summary of each gate, the test counts and the mutation score (also the GitHub job summary in CI). It fails when a gate fails; every gate runs even after another fails, except after a failed `install`.
 
 | Recipe | Must | Evidence |
 | --- | --- | --- |
@@ -21,8 +23,8 @@ Fonderie's CI knows a product only through this contract, whatever its stack:
 | `format-check` | Fail when a file is not formatted | |
 | `lint` | Run the linters | |
 | `test` | Run the tests | At least one JUnit XML file in `reports/tests/`, with at least one test that ran and none failed (a failure or an error) |
-| `mutation` | Run mutation testing on the files listed in the file `FONDERIE_CHANGED_FILES` names, or on everything when it is not set | `reports/mutation/mutation.json` in the mutation-testing report schema, with a score (killed and timed-out mutants over killed, timed-out, survived and uncovered ones) of at least `mutationMinimum`; a report with no mutant passes |
-| `checks` | Optional: any other check | |
+| `mutation` | Run mutation testing on the files listed in the file `FONDERIE_CHANGED_FILES` names, or on everything when it is not set; run each mutant against the tests that cover it where the tool supports it, and keep incremental state in `.cache/` | `reports/mutation/mutation.json` in the mutation-testing report schema, with a score (killed and timed-out mutants over killed, timed-out, survived and uncovered ones) of at least `mutationMinimum`; a report with no mutant passes |
+| `checks` | Optional: any other check (a build, type checking) | |
 
 `FONDERIE_CHANGED_FILES` lists the files added, modified or renamed since the base (`FONDERIE_BASE_REF`, or `origin/<default branch>` locally), committed or not, and the untracked files Git does not ignore. A `FONDERIE_BASE_REF` Git does not know stops the run.
 
@@ -49,20 +51,19 @@ Both folders belong in `.gitignore` (the starter `.gitignore` has them).
 | `visibility` | Intended repository visibility on GitHub: `public` or `private`. Used when `adopt-fonderie` creates the repository on GitHub | `public` |
 | `agents` | Agents the skills are installed for: `claude-code`, `codex`, `cursor`, `github-copilot`, `opencode` | `claude-code` |
 | `fonderieCommit` | Written by the script: the Fonderie commit the skills were installed from (from `skills-lock.json`); a release tag once Fonderie has releases | written |
-| `fonderieItself` | Set by hand in Fonderie's own repository only: Fonderie adopts itself without the `update-fonderie` recipe | absent |
 | `rulesets` | Install Fonderie's ruleset for the default branch (`.github/rulesets/fonderie-main.json`). Rulesets on private repositories need a paid GitHub plan | `true` |
 | `mutationMinimum` | Set by hand: the lowest mutation score, from 0 to 100, the changed code of a pull request may have | `90` |
 | `skippedGates` | Set by hand, on purpose: the gates `format-check`, `lint`, `test` or `mutation` not to run, each with its reason, for example `{ "mutation": "documentation only, no code" }`. Every summary shows them | none |
 
-## Installed files (ADR-0002)
+## Installed files
 
-The files `adopt-fonderie` writes, and what happens to each on later runs, are listed in the skill itself: [`skills/adopt-fonderie/SKILL.md`](../../skills/adopt-fonderie/SKILL.md#what-the-script-manages). The skill is the source of truth because it travels with the script into every product.
+The files the script writes, and what happens to each on later runs, are listed in the skill: [What the script manages](../SKILL.md#what-the-script-manages).
 
-The starter `justfile` describes the gate recipes to add and has none yet, so `just ci` fails until the product sets them up; the `ci` and `update-fonderie` recipes are in Fonderie's managed block at its end. The starter `mise.toml` declares just and Node.
+The starter `justfile` has no gate recipe yet, so `just ci` fails and names the missing ones until the product sets them up; the `ci` and `update-fonderie` recipes are in Fonderie's managed block at its end. The starter `mise.toml` declares just and Node.
 
 ## The sync script
 
-`skills/adopt-fonderie/scripts/sync.mjs`, run by the skill. Node only, no dependencies.
+`scripts/sync.mjs`, run by the skill. Node only, no dependencies.
 
 | Option | Effect |
 | --- | --- |
@@ -74,7 +75,7 @@ The starter `justfile` describes the gate recipes to add and has none yet, so `j
 
 Each file in `.github/rulesets/` is one GitHub ruleset, in the JSON format of GitHub's REST API (the format GitHub exports). `fonderie-main.json` is managed by Fonderie: on the default branch it forbids deletion and force pushes, requires a pull request (no approval needed, conversations resolved) and requires the `fonderie / just ci` and `fonderie / Secrets · gitleaks` checks. A product adds its own rulesets as other files; GitHub applies them all together.
 
-`skills/adopt-fonderie/scripts/rulesets.mjs`, Node only, no dependencies:
+`scripts/rulesets.mjs`, Node only, no dependencies:
 
 | Command | Effect |
 | --- | --- |

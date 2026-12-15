@@ -16,7 +16,7 @@ Write one only if all three are true:
 2. **Surprising without context**: someone joining later would ask "why did they do that?".
 3. **A real trade-off**: at least two serious options were weighed.
 
-Otherwise put it where it belongs: a way of working goes in `CONTRIBUTING.md`, a principle in the principles document, and a small choice in the pull request description.
+Otherwise put it where it belongs: a way of working goes in `CONTRIBUTING.md`, a constraint in the product vision (`docs/product/vision.md`), and a small choice in the pull request description.
 
 ## Writing it
 
@@ -26,8 +26,9 @@ Otherwise put it where it belongs: a way of working goes in `CONTRIBUTING.md`, a
 4. **Considered Options**: the real options only, chosen one first.
 5. **Decision Outcome**: `Chosen option: "...", because ...`.
 6. **Consequences**: honest "Good, because" and "Bad, because" lines. A decision with no downside was not a trade-off.
-7. `status: proposed` until the user accepts it, then `accepted`. Add it to the index in `docs/adr/README.md`.
-8. Write the ADR in the pull request that implements the decision, not in advance.
+7. Add an optional MADR section, such as **More Information**, only when it helps.
+8. `status: proposed` until the user accepts it, then `accepted`.
+9. Write the ADR in the pull request that implements the decision, not in advance.
 
 ## Changing a decision
 

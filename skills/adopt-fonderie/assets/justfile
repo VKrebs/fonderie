@@ -5,13 +5,6 @@ set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 # The skills CLI and OpenSpec collect anonymous usage data unless told not to.
 export DO_NOT_TRACK := "1"
 
-# Add these recipes with the commands of your stack once it is chosen; until then `just ci` fails and names them.
-#   install       Installs the dependencies from the lockfile without updating it (for example `npm ci`): CI only runs
-#                 `mise install` before `just ci`.
-#   format-check  Fails when a file is not formatted.
-#   lint          Runs the linters.
-#   test          Runs the tests and writes a JUnit XML report to reports/tests/.
-#   mutation      Runs mutation testing and writes a mutation-testing report to reports/mutation/mutation.json.
-#                 FONDERIE_CHANGED_FILES names a file listing the files changed since the base branch: mutate those.
-#   checks        Optional: any other check (a build, type checking).
-# A gate can be skipped on purpose, with the reason, under "skippedGates" in .fonderie.json.
+# Add the recipes install, format-check, lint, test and mutation (and checks, optionally) with the commands of your
+# stack once it is chosen; until then `just ci` fails and names them. What each must run and leave is in the product
+# contract: the adopt-fonderie skill, references/product-contract.md.

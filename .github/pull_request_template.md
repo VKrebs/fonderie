@@ -22,6 +22,6 @@
 
 - [ ] `just ci` is green locally
 - [ ] The approved tests are unchanged, or their changes approved
-- [ ] Every new dependency is named, justified and allowed by its license (OSI-approved for code; CC0 or CC-BY-4.0 for data-only packages)
+- [ ] Every new dependency is named, justified and allowed by its license (`CONTRIBUTING.md`)
 - [ ] Every review finding is fixed or answered
 - [ ] The documentation and ADRs are up to date, and the OpenSpec change is archived on this branch

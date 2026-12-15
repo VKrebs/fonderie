@@ -1,5 +1,5 @@
 ---
-# Convention: MADR 4.0.0 (https://adr.github.io/madr/), minimal template. See README.md in this folder.
+# Convention: MADR 4.0.0 (https://adr.github.io/madr/), minimal template. Written with the write-adr skill.
 status: proposed # proposed | accepted | rejected | deprecated | superseded by ADR-NNNN
 date: YYYY-MM-DD
 decision-makers: [{who decided}]

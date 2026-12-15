@@ -70,7 +70,6 @@ describe('first adoption', () => {
       '.gitattributes',
       '.gitignore',
       'renovate.json',
-      'docs/adr/README.md',
       'docs/adr/0001-inherit-fonderie-decisions.md',
       'CLAUDE.md',
       '.fonderie.json',
@@ -472,7 +471,6 @@ describe('an existing repository', () => {
     );
     assert.ok(!has('docs/adr/0001-inherit-fonderie-decisions.md'));
     assert.equal(statuses(run.stdout)['README.md'], 'created');
-    assert.equal(statuses(run.stdout)['docs/adr/README.md'], 'created');
   });
 
   test('with other files in docs/adr gets the inherited-decisions ADR', () => {
@@ -596,5 +594,29 @@ describe('Requirement: Adoption skips no gate', () => {
         `${gate}: ${stderr.text}`,
       );
     }
+  });
+});
+
+describe('Requirement: Adoption installs no ADR index', () => {
+  test('A new repository gets no ADR index', () => {
+    const run = sync('--name', 'Example product');
+    assert.equal(run.status, 0, run.stderr);
+    assert.ok(!has('docs/adr/README.md'), 'docs/adr/README.md exists');
+  });
+
+  test('An update does not bring back a deleted ADR index', () => {
+    sync('--name', 'Example product');
+    rmSync(join(repo, 'docs/adr/README.md'), { force: true });
+    const run = sync();
+    assert.equal(run.status, 0, run.stderr);
+    assert.ok(!has('docs/adr/README.md'), 'docs/adr/README.md exists');
+  });
+
+  test("An update keeps the product's own ADR index", () => {
+    sync('--name', 'Example product');
+    put('docs/adr/README.md', '# Decisions of the example product');
+    const run = sync();
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(read('docs/adr/README.md'), '# Decisions of the example product');
   });
 });

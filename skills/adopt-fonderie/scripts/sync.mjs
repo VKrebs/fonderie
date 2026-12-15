@@ -50,7 +50,6 @@ const STARTERS = [
   ['gitattributes', '.gitattributes'],
   ['gitignore', '.gitignore'],
   ['renovate.json', 'renovate.json'],
-  ['docs/adr/README.md', 'docs/adr/README.md'],
   ['docs/adr/0001-inherit-fonderie-decisions.md', 'docs/adr/0001-inherit-fonderie-decisions.md'],
 ];
 // The product's first ADR is only offered to a repository that has no ADR yet, so numbers never clash.
