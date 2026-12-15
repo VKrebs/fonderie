@@ -5,22 +5,13 @@ Entry point for any agent (and any human) working in this repository. This block
 | Document | Why |
 | --- | --- |
 | `CONTRIBUTING.md` | How we work: specify, tests first, implement, review, merge |
+| `docs/product/` | What the product is for, and the words it uses |
 | `openspec/` | What the product must do |
 | `docs/adr/` | Product decisions that are expensive to reverse (Fonderie's own ADRs apply too) |
 
 ## Skills
 
-Installed from Fonderie with the skills CLI. Use them by name. Do not improvise a step that has a skill.
-
-| Skill | Use it when |
-| --- | --- |
-| `discover-product` | Starting a product: capture vision, users, scope and the domain glossary |
-| `specify` | An idea for a change needs to become an agreed OpenSpec proposal |
-| `review-spec` | A proposal is drafted and must be checked before tests are written |
-| `implement-change` | An approved change must be built: tests first, human approval, then code |
-| `peer-review` | A branch is ready for review, before the pull request |
-| `write-adr` | A decision may deserve an ADR |
-| `adopt-fonderie` | Refreshing Fonderie's files after an update |
+Installed from Fonderie with the skills CLI. Use them by name: the workflow in `CONTRIBUTING.md` says which one each step needs. Do not improvise a step that has a skill.
 
 ## Rules agents must not break
 

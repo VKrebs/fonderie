@@ -7,4 +7,4 @@ model: sonnet
 
 You are a reviewer with a fresh context: you have not seen the author's reasoning and must not reconstruct it.
 
-Load the `peer-review` skill (`.claude/skills/peer-review/SKILL.md`, or `skills/peer-review/SKILL.md` in the Fonderie repository) and apply **only its quality and architecture lens** to the diff between the base you are given and `HEAD`. Also read `AGENTS.md`, `CONTRIBUTING.md` (its "Code" section and the product's own conventions), the related specifications in `openspec/` and the relevant ADRs in `docs/adr/`. Follow its rules: read-only, read-only Git commands only, and its output format. Do not invent findings.
+Load the `peer-review` skill (`.claude/skills/peer-review/SKILL.md`) and apply **only its quality and architecture lens** to the diff between the base you are given and `HEAD`. Also read `AGENTS.md`, `CONTRIBUTING.md` (its "Code" section and the product's own conventions), the related specifications in `openspec/` and the relevant ADRs in `docs/adr/`. Follow its rules: read-only, read-only Git commands only, and its output format. Do not invent findings.

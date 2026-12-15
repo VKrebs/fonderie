@@ -16,7 +16,7 @@ The human approves the tests, then the code has to satisfy them. This skill keep
 ## 1. Write the tests, then stop
 
 1. Create a short-lived branch named after the change.
-2. Write at least one test per scenario, named after the scenario. Test through public interfaces, and use real dependencies for integration tests (for example Testcontainers), not mocks.
+2. Write at least one test per scenario, named after the scenario. Test through public interfaces, following the "Tests and data" section of `CONTRIBUTING.md`.
 3. Run the tests. Each one must fail, and fail for the right reason (missing behaviour, not a typo or a setup error).
 4. **Stop.** Show the user a table: scenario, test, and the failure message proving it fails for the right reason. Ask for approval. Write no production code before the user approves.
 5. Once approved, commit the tests on their own, before any production code (for example `test(turns): approved tests for add-turn-assignment`; an empty stub that only declares the interface may go with them). This commit is the record of what the user approved: reviewers compare the final tests with it.
@@ -24,9 +24,9 @@ The human approves the tests, then the code has to satisfy them. This skill keep
 ## 2. Implement
 
 1. Implement the smallest change that makes one test pass, run the tests, then move to the next. Keep the steps small, and follow the "Code" section of `CONTRIBUTING.md` and the product's own conventions.
-2. Never change an approved test to make it pass. If a test looks wrong, or the specification turns out to be incomplete, stop and ask: the fix may belong in the specification. Changing or removing an approved test, or testing a new scenario, needs the user's approval and goes in its own `test:` commit, like the first ones. Adding tests or cases to a scenario already approved needs no new approval: they go in the commit that needs them.
-3. Name and justify every new dependency, and check the licenses of the transitive ones too: OSI-approved for code (no BSL or SSPL), CC0 or CC-BY-4.0 also allowed for data-only packages.
-4. Run `just ci` until it is green: every quality gate passes, and the mutation score of the changed code reaches the product's minimum. Below the minimum, add tests of behaviour the specification already requires; exclude a mutant, with its reason, only when it changes nothing anyone relies on. Once the minimum is reached, leave the surviving mutants alone: no triage, no new exclusion, no list in the pull request. Never skip a gate or lower the minimum to make the run pass: that is the maintainer's decision.
+2. Never change an approved test to make it pass. If a test looks wrong, or the specification turns out to be incomplete, stop and ask: the fix may belong in the specification. Which test changes need a new approval is in step 2 of the workflow in `CONTRIBUTING.md`; an approved change goes in its own `test:` commit, like the first ones, and added tests or cases go in the commit that needs them.
+3. Name and justify every new dependency, and check the licenses of the transitive ones too, against the "Dependencies and secrets" section of `CONTRIBUTING.md`.
+4. Run `just ci` until it is green. Below the mutation minimum, follow the "Tests and data" section of `CONTRIBUTING.md`; once it is reached, leave the surviving mutants alone: no triage, no new exclusion, no list in the pull request. Never skip a gate or lower the minimum to make the run pass.
 5. Update the documentation that the change makes wrong, set the ADRs this change proposed to `accepted`, and tick the tasks in the OpenSpec change once their verification has passed.
 
 ## 3. Hand over

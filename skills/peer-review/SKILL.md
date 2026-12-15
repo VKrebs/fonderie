@@ -25,7 +25,7 @@ A reviewer who saw the author's reasoning tends to repeat it. Each reviewer ther
 - Authentication and authorisation: missing checks, client-side-only checks, privilege escalation.
 - Sensitive data in responses, errors or logs.
 - Unvalidated input at the boundaries: API, forms, files, environment variables.
-- New dependencies, transitive ones included: license (OSI-approved for code, no BSL or SSPL; CC0 or CC-BY-4.0 also allowed for data-only packages), maintenance, real need.
+- New dependencies, transitive ones included: license (the "Dependencies and secrets" section of `CONTRIBUTING.md`), maintenance, real need.
 - CI and workflows: broad permissions, unpinned actions, untrusted input interpolated into scripts.
 - Web frontends, if any: XSS and sensitive data stored in the browser.
 
@@ -33,12 +33,12 @@ A reviewer who saw the author's reasoning tends to repeat it. Each reviewer ther
 
 - Every scenario of the change is covered by a test, and the code does nothing the specification does not ask for.
 - Tests would fail if the behaviour broke; integration tests use real dependencies.
-- Excluded mutants: each exclusion gives its reason, and no requirement or code was changed only to kill a mutant. Surviving mutants are not findings once the score reaches the mutation minimum.
+- Mutation testing follows the "Tests and data" section of `CONTRIBUTING.md`. Surviving mutants are not findings once the score reaches the mutation minimum.
 - The tests the user approved are unchanged since their `test:` commit (`git diff <that commit> HEAD -- <test files>`): every changed or removed line of an approved test comes with a later `test:` commit the user approved. Added tests and cases need no approval when they cover a scenario already approved.
 - Data migrations stay compatible with the previous version of the code (expand/contract).
 - The change respects the ADRs and adds no needless coupling.
 - The code follows the "Code" section of `CONTRIBUTING.md`, and the product's own conventions written after the Fonderie block.
-- Documentation and specifications are updated when the change makes them wrong.
+- Documentation and specifications are updated when the change makes them wrong, and restate nothing whose source is elsewhere (the "Writing" section of `CONTRIBUTING.md`).
 - The change does one thing; flag it if it should be split.
 
 ## Output
