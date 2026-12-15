@@ -28,8 +28,6 @@ Fonderie's CI knows a product only through this contract, whatever its stack (Fo
 
 `FONDERIE_CHANGED_FILES` lists the files added, modified or renamed since the base (`FONDERIE_BASE_REF`, or `origin/<default branch>` locally), committed or not, and the untracked files Git does not ignore. A `FONDERIE_BASE_REF` Git does not know stops the run.
 
-A gate is skipped only on purpose, with its reason, under `skippedGates` in `.fonderie.json`; every summary shows it.
-
 ## The installed CI
 
 The installed workflow, `.github/workflows/fonderie.yml`, installs mise, runs `mise install`, then `mise exec -- just ci`, and scans the Git history with gitleaks. It gives `just ci`:
