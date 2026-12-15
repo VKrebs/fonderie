@@ -25,6 +25,7 @@ Chosen option: "One source per subject", because a change then edits one place, 
 * Good, because a change to a rule edits one file, and a reviewer checks one place.
 * Good, because what a product reads matches the release it adopted, never Fonderie's default branch.
 * Bad, because an agent follows a rule it must look up a little less reliably than one written in its skill; skills mitigate it by requiring `CONTRIBUTING.md` to be read and by naming the section.
+* Bad, because the skills assume an adopted product: a skill used alone, without Fonderie's `CONTRIBUTING.md` and sibling skills, misses the rules it points to.
 * Bad, because readers follow more links, and some pages (the tutorial, the explanations) go until a need for them shows up.
 
 ## More Information
