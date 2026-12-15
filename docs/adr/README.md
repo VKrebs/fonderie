@@ -18,3 +18,4 @@ An ADR records an **architecturally significant decision**: one that shapes the 
 | [0001](0001-products-integrate-through-mise-and-quality-gate-recipes.md) | Products integrate through `mise.toml` and one justfile recipe per quality gate | accepted |
 | [0002](0002-products-install-everything-fonderie-shares.md) | Products install everything Fonderie shares | accepted |
 | [0003](0003-spec-anchored-development-with-openspec.md) | Spec-anchored development with OpenSpec | accepted |
+| [0004](0004-one-source-per-subject.md) | One source per subject, which other documents link to | accepted |
