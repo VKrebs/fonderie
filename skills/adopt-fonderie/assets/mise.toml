@@ -1,5 +1,6 @@
 # Tools of this product, installed by `mise install` locally and in CI (Fonderie product contract).
 # Add the toolchains of your stack here when you choose it, with exact versions: Renovate proposes the upgrades.
+# A native toolchain file (for example rust-toolchain.toml) works too.
 [tools]
 just = "1.59.0"
 # Needed by the factory's own tools (skills CLI, OpenSpec), whatever the stack.
