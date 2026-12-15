@@ -60,6 +60,7 @@ describe('first adoption', () => {
       '.github/fonderie/rulesets.mjs',
       '.claude/agents/security-reviewer.md',
       '.claude/agents/quality-reviewer.md',
+      '.claude/agents/combined-reviewer.md',
       'AGENTS.md',
       'CONTRIBUTING.md',
       'README.md',
@@ -177,6 +178,7 @@ describe('first adoption', () => {
   test('installs the Claude Code adapters and CLAUDE.md only for Claude Code', () => {
     sync('--name', 'Example product', '--agents', 'codex');
     assert.ok(!has('.claude/agents/security-reviewer.md'));
+    assert.ok(!has('.claude/agents/combined-reviewer.md'));
     assert.ok(!has('CLAUDE.md'));
   });
 
