@@ -39,6 +39,7 @@ const RULESETS = [
 const CLAUDE_CODE = [
   ['claude/agents/security-reviewer.md', '.claude/agents/security-reviewer.md'],
   ['claude/agents/quality-reviewer.md', '.claude/agents/quality-reviewer.md'],
+  ['claude/agents/combined-reviewer.md', '.claude/agents/combined-reviewer.md'],
 ];
 // Created only when missing: the product owns them afterwards.
 const STARTERS = [
