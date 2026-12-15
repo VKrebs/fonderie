@@ -9,7 +9,7 @@ One term per concept. Specifications, tests, code, documentation and reviews use
 | **Maintainer** | The role of a human who adopts and updates Fonderie in a product, approves specifications and tests, and decides every merge. Never an agent | owner, admin, approver |
 | **Contributor** | The role of a human or an agent who proposes changes: drafts specifications, writes tests and code, opens pull requests | developer, author, committer |
 | **Agent** | An AI coding agent, such as Claude Code or Codex | bot, AI, assistant |
-| **Reviewer** | An agent with a fresh, read-only context that reviews a branch through one lens (security or quality). It advises and never blocks a merge | reviewer bot, AI review |
+| **Reviewer** | An agent with a fresh, read-only context that reviews a branch through one lens (security or quality) or both. It advises and never blocks a merge | reviewer bot, AI review |
 | **Skill** | Instructions for an agent, in the Agent Skills format, for one step of the workflow | prompt, command, recipe |
 | **Adapter** | A file specific to one agent that connects it to Fonderie's neutral contract, such as a Claude Code subagent definition | plugin, integration |
 | **Adopt** | Bring Fonderie into a repository for the first time, which makes it a product | onboard, bootstrap |

@@ -24,7 +24,7 @@ After your approval, `implement-change` implements the change. For this first ch
 
 ## 4. Review
 
-`implement-change` ends with the `peer-review` skill: two reviewers with a fresh context (security; quality and architecture) review the diff. Decide, for each finding, whether it is fixed or answered.
+`implement-change` ends with the `peer-review` skill: reviewers with a fresh context review the diff, two (security; quality and architecture) when it touches code or CI, one combined reviewer otherwise. Decide, for each finding, whether it is fixed or answered.
 
 ## 5. Merge
 
