@@ -5,5 +5,28 @@
   "ignorePaths": [".github/workflows/fonderie.yml"],
   "github-actions": {
     "managerFilePatterns": ["/^skills/adopt-fonderie/assets/github/workflows/.+\\.ya?ml$/"]
-  }
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The skills CLI and OpenSpec, pinned where Fonderie runs them with npx",
+      "managerFilePatterns": [
+        "/^justfile$/",
+        "/^README\\.md$/",
+        "/^skills/.+\\.md$/",
+        "/^skills/adopt-fonderie/assets/justfile.*$/"
+      ],
+      "matchStrings": ["npx (?:--yes )?(?<depName>skills|@fission-ai/openspec)@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
+      "description": "The gitleaks image run by the installed workflow, pinned to a version and its digest",
+      "managerFilePatterns": ["/^skills/adopt-fonderie/assets/github/workflows/.+\\.ya?ml$/"],
+      "matchStrings": [
+        "(?<depName>ghcr\\.io/gitleaks/gitleaks):(?<currentValue>v\\d+\\.\\d+\\.\\d+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker"
+    }
+  ]
 }

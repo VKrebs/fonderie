@@ -38,8 +38,8 @@ adopt-self:
 
 # Install Fonderie's own skills (from skills/) and OpenSpec's for Claude Code. Rerun after changing a skill.
 setup:
-    npx skills@1 add ./skills --skill "*" -a claude-code -y
-    npx --yes @fission-ai/openspec@2 init --tools claude --scope project --no-animation
+    npx skills@1.11.0 add ./skills --skill "*" -a claude-code -y
+    npx --yes @fission-ai/openspec@2.4.1 init --tools claude --scope project --no-animation
 
 # Install Fonderie into an example product in _canary/ and check that a second run changes nothing, as the CI does.
 canary:

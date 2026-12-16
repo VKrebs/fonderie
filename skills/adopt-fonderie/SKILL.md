@@ -39,7 +39,7 @@ The product can add its own rulesets as other files in `.github/rulesets/`: GitH
 5. **OpenSpec.** If there is no `openspec/` folder, initialise it inside the repository, with telemetry off (environment variable `DO_NOT_TRACK=1`) and no prompts:
 
     ```sh
-    npx --yes @fission-ai/openspec@2 init --tools <tools> --scope project --no-animation
+    npx --yes @fission-ai/openspec@2.4.1 init --tools <tools> --scope project --no-animation
     ```
 
     `<tools>` lists the agents from the settings, comma-separated, with OpenSpec's names: `claude-code` is `claude`; `codex`, `cursor`, `github-copilot` and `opencode` keep their names. OpenSpec writes its skills to `.agents/skills/`, which most agents read directly; for Claude Code it adds symbolic links in `.claude/skills/`, or copies on Windows. Commit both. If the command fails (no network, for example), tell the user to run it themselves; never create `openspec/` by hand.
