@@ -22,7 +22,7 @@ A reviewer who saw the author's reasoning tends to repeat it. Each reviewer ther
 ## Security lens
 
 - Injection: queries or commands built by concatenation, paths controlled by the user.
-- Secrets, tokens or credentials in code, configuration, tests or logs. gitleaks blocks them in CI; report one by its file, line and kind.
+- Secrets, tokens or credentials in code, configuration, tests or logs. Report one by its file, line and kind.
 - Authentication and authorisation: missing checks, client-side-only checks, privilege escalation.
 - Sensitive data in responses, errors or logs.
 - Unvalidated input at the boundaries: API, forms, files, environment variables.
